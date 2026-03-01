@@ -9,9 +9,9 @@ A lightweight, glitch-free reactive signal library for Kotlin Multiplatform, ins
 
 ### Platforms
 
-| JVM | JS | WasmJS | WasmWASI | Linux x64 | macOS x64 | macOS ARM64 | Windows x64 |
-|:---:|:--:|:------:|:--------:|:---------:|:---------:|:-----------:|:-----------:|
-| :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| JVM | JS | WasmJS | WasmWASI | Linux x64 | macOS x64 | macOS ARM64 | Windows x64 | iOS ARM64 | iOS Simulator ARM64 |
+|:---:|:--:|:------:|:--------:|:---------:|:---------:|:-----------:|:-----------:|:---------:|:-------------------:|
+| :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 
 ### Quick Example
 
@@ -71,7 +71,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                implementation("io.github.fenrur:signal:3.0.0")
+                implementation("io.github.fenrur:signal:3.0.1")
             }
         }
     }
@@ -82,7 +82,7 @@ kotlin {
 
 ```kotlin
 dependencies {
-    implementation("io.github.fenrur:signal-jvm:3.0.0")
+    implementation("io.github.fenrur:signal-jvm:3.0.1")
 }
 ```
 
@@ -92,7 +92,7 @@ dependencies {
 <dependency>
     <groupId>io.github.fenrur</groupId>
     <artifactId>signal-jvm</artifactId>
-    <version>3.0.0</version>
+    <version>3.0.1</version>
 </dependency>
 ```
 

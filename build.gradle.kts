@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.github.fenrur"
-version = System.getenv("VERSION") ?: "3.0.0"
+version = System.getenv("VERSION") ?: "3.0.1"
 
 repositories {
     mavenCentral()
@@ -41,6 +41,8 @@ kotlin {
     macosX64()
     macosArm64()
     mingwX64()
+    iosArm64()
+    iosSimulatorArm64()
 
     // ============ COMPILER OPTIONS ============
 
@@ -122,29 +124,29 @@ mavenPublishing {
     coordinates("io.github.fenrur", "signal", version.toString())
 
     pom {
-        name.set("Signal")
-        description.set("A reactive signal library for Kotlin Multiplatform")
-        url.set("https://github.com/fenrur/signal")
-        inceptionYear.set("2026")
+        name = "Signal"
+        description = "A reactive signal library for Kotlin Multiplatform"
+        url = "https://github.com/fenrur/signal"
+        inceptionYear = "2026"
 
         licenses {
             license {
-                name.set("MIT License")
-                url.set("https://opensource.org/licenses/MIT")
+                name = "MIT License"
+                url = "https://opensource.org/licenses/MIT"
             }
         }
 
         developers {
             developer {
-                id.set("fenrur")
-                name.set("Livio TINNIRELLO")
+                id = "fenrur"
+                name = "Livio TINNIRELLO"
             }
         }
 
         scm {
-            url.set("https://github.com/fenrur/signal")
-            connection.set("scm:git:git://github.com/fenrur/signal.git")
-            developerConnection.set("scm:git:ssh://github.com/fenrur/signal.git")
+            url = "https://github.com/fenrur/signal"
+            connection = "scm:git:git://github.com/fenrur/signal.git"
+            developerConnection = "scm:git:ssh://github.com/fenrur/signal.git"
         }
     }
 }
