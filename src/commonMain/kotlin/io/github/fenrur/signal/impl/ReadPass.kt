@@ -6,6 +6,19 @@ import io.github.fenrur.signal.Signal
 internal class ReadPass {
     private val seen = mutableMapOf<SignalKey, Snapshot<*>?>()
     private var epoch = SignalGraph.globalVersion.load()
+    private var notifying = false
+
+    // Only observation cursors opened during a batch need this side table.
+    // Track which paths actually carry primary notifications to the observer.
+    private var intermediate: MutableMap<SignalKey, Set<AbstractComputedSignal.Input>>? = null
+
+    fun watchPrimary(sampler: WithLatestFromSignal<*, *, *>, previous: Snapshot<*>) {
+        val watched = intermediate ?: return
+        val current = read(sampler.selector)
+        if (!previous.result.sameResult(current.result)) {
+            watched[SignalKey(sampler)] = setOf(AbstractComputedSignal.Input(sampler.selector, current))
+        }
+    }
 
     private class Frame(val signal: AbstractComputedSignal<*>, val key: SignalKey) {
         val evaluation = signal.Evaluation()
@@ -27,8 +40,10 @@ internal class ReadPass {
             if (seen[key] != null) return
             check(!seen.containsKey(key)) { "Circular signal dependency" }
             if (node is AbstractComputedSignal<*>) {
-                seen[key] = null
-                stack.addLast(Frame(node, key))
+                val frame = Frame(node, key)
+                val failure = if (notifying) frame.evaluation.pendingFailure() else null
+                seen[key] = failure
+                if (failure == null) stack.addLast(frame)
             } else seen[key] = leaf(node)
         }
 
@@ -41,7 +56,16 @@ internal class ReadPass {
                     visit(selector)
                     continue
                 }
-                frame.sources = frame.signal.inputs(this)
+                try {
+                    frame.sources = frame.signal.inputs(this)
+                } catch (error: Throwable) {
+                    if (!notifying || error is Retry) throw error
+                    // Publish a rejected dynamic connection at its origin, so
+                    // projections and triggers see the same failed revision.
+                    seen[frame.key] = frame.evaluation.fail(this, error)
+                    stack.removeLast()
+                    continue
+                }
             }
             val sources = checkNotNull(frame.sources)
             if (frame.inputs.size < sources.size) {
@@ -51,6 +75,13 @@ internal class ReadPass {
                 else frame.inputs.add(AbstractComputedSignal.Input(input, snapshot))
             } else {
                 seen[frame.key] = frame.evaluation.finish(this, frame.inputs)
+                val watched = intermediate
+                if (!watched.isNullOrEmpty() && frame.signal !is WithLatestFromSignal<*, *, *>) {
+                    // A nested sampler has its own primary. Never propagate
+                    // a watch through its secondary or an equal projection.
+                    val paths = frame.inputs.mapNotNull { watched[SignalKey(it.signal)] }
+                    if (paths.isNotEmpty()) watched[frame.key] = paths.reduce { a, b -> a + b }
+                }
                 stack.removeLast()
             }
         }
@@ -98,6 +129,43 @@ internal class ReadPass {
 
     companion object {
         fun <T> sample(signal: Signal<T>): Snapshot<T> = capture { read(signal) }
+
+        fun <T> notification(signal: Signal<T>): Snapshot<T> = sampleNotification(signal) { read(signal) }
+
+        private fun <T> sampleNotification(signal: Signal<T>, sample: ReadPass.() -> Snapshot<T>): Snapshot<T> = try {
+            capture {
+                notifying = true
+                sample()
+            }
+        } catch (error: Throwable) {
+            if (signal is AbstractComputedSignal<T>) signal.storeFailure(error)
+            else Snapshot(0, Result.failure(error))
+        }
+
+        // A primary round trip suppresses the shared notification. Only an
+        // observer that actually sampled an intermediate primary needs a pull.
+        fun <T> observe(signal: Signal<T>, active: () -> Boolean, offer: (Snapshot<T>) -> Unit): Snapshot<T> {
+            if (!SignalGraph.isInBatch()) return sample(signal)
+            val (initial, primaries) = capture {
+                intermediate = mutableMapOf()
+                read(signal) to intermediate?.get(SignalKey(signal))
+            }
+            if (primaries != null) SignalGraph.scheduleEffect(object : EffectNode {
+                override fun markPending() = true
+                override fun execute() {
+                    if (!active()) return
+                    val snapshot = sampleNotification(signal) {
+                        // A delegated primary can suppress the entire round trip.
+                        // Verify it changed relative to this particular cursor.
+                        val changed = primaries.any { !read(it.signal).result.sameResult(it.snapshot.result) }
+                        if (changed) read(signal) else initial
+                    }
+                    if (SignalGraph.isInBatch()) SignalGraph.scheduleEffect(this)
+                    else if (snapshot !== initial) offer(snapshot)
+                }
+            })
+            return initial
+        }
 
         inline fun <T> capture(block: ReadPass.() -> T): T {
             while (true) {

@@ -78,6 +78,12 @@ public final class io/github/fenrur/signal/Signals {
 	public static synthetic fun bindableSignalOf$default (Lio/github/fenrur/signal/Signal;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableSignal;
 	public static synthetic fun bindableSignalOf$default (Ljava/lang/Object;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableSignal;
 	public static final fun mutableSignalOf (Ljava/lang/Object;)Lio/github/fenrur/signal/MutableSignal;
+	public static final synthetic fun rejectAmbiguousMutableNull (Ljava/lang/Void;Z)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static synthetic fun rejectAmbiguousMutableNull$default (Ljava/lang/Void;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static final synthetic fun rejectAmbiguousReadOnlyNull (Ljava/lang/Void;Z)Lio/github/fenrur/signal/BindableSignal;
+	public static synthetic fun rejectAmbiguousReadOnlyNull$default (Ljava/lang/Void;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableSignal;
+	public static final synthetic fun rejectIncompatibleBinding (Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static synthetic fun rejectIncompatibleBinding$default (Lio/github/fenrur/signal/Signal;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableMutableSignal;
 	public static final fun signalOf (Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
 }
 
@@ -91,6 +97,8 @@ public final class io/github/fenrur/signal/SignalsJvm {
 	public static final fun asSignal (Lorg/reactivestreams/Publisher;Ljava/lang/Object;J)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
 	public static synthetic fun asSignal$default (Lorg/reactivestreams/Publisher;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
 	public static synthetic fun asSignal$default (Lorg/reactivestreams/Publisher;Ljava/lang/Object;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public static final synthetic fun rejectAmbiguousJdkNumber (Ljava/util/concurrent/Flow$Publisher;J)Ljava/lang/Void;
+	public static final synthetic fun rejectAmbiguousReactiveNumber (Lorg/reactivestreams/Publisher;J)Ljava/lang/Void;
 }
 
 public abstract class io/github/fenrur/signal/impl/AbstractBindingSignal : io/github/fenrur/signal/impl/AbstractComputedSignal, io/github/fenrur/signal/BindingView {

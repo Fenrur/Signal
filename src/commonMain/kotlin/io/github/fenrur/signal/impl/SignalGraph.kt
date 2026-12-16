@@ -61,11 +61,18 @@ object SignalGraph {
     @JvmStatic
     inline fun <T> batch(crossinline block: () -> T): T {
         startBatch()
-        try {
-            return block()
-        } finally {
-            endBatch()
+        val result = try {
+            block()
+        } catch (original: Throwable) {
+            try {
+                endBatch()
+            } catch (flush: Throwable) {
+                if (flush !== original) original.addSuppressed(flush)
+            }
+            throw original
         }
+        endBatch()
+        return result
     }
 
     /**

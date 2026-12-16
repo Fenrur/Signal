@@ -23,46 +23,32 @@ class ComprehensiveThreadSafetyTest {
     fun `concurrent - pairwise operator thread safety`() = repeat(5) {
         val source = DefaultMutableSignal(0)
         val pairwise = source.pairwise()
-        val emissions = CopyOnWriteArrayList<Pair<Int, Int>>()
-        TestCountDownLatch(1)
-
-        pairwise.subscribe { result ->
-            result.onSuccess { emissions.add(it) }
-        }
-        emissions.clear()
-
-        val writerCount = 4
-        val writesPerThread = 50
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(writerCount)
-
-        // Writers
-        repeat(writerCount) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(writesPerThread) { i ->
-                    source.value = threadId * 1000 + i
-                }
-                doneLatch.countDown()
+        val emissions = CopyOnWriteArrayList<Result<Pair<Int, Int>>>()
+        val cancel = pairwise.subscribe { emissions.add(it) }
+        try {
+            assertEquals(0 to 0, emissions.single().getOrThrow())
+            emissions.clear()
+            runConcurrently(4) {
+                repeat(50) { source.update { it + 1 } }
             }
+
+            // Overlapping writes may coalesce. Inspect actual deliveries before
+            // any pull can repair a missed notification.
+            assertEquals(200, source.value)
+            val pairs = emissions.map { it.getOrThrow() }
+            assertTrue(pairs.isNotEmpty())
+            assertEquals(200, pairs.last().second)
+            assertTrue(pairs.all { (before, after) -> before in 0 until after && after <= 200 })
+            assertTrue(pairs.zipWithNext().all { (a, b) -> a.second < b.second })
+
+            source.value = 201
+            assertEquals(200 to 201, emissions.last().getOrThrow())
+            source.value = 202
+            assertEquals(201 to 202, emissions.last().getOrThrow())
+        } finally {
+            cancel()
+            pairwise.close()
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
-
-        // Verify all pairs have valid structure (first element equals previous second)
-        val allValues = emissions.toList()
-        for (i in 1 until allValues.size) {
-            // Each emission should be a valid pair
-            val pair = allValues[i]
-            assertNotNull(pair.first)
-            assertNotNull(pair.second)
-        }
-
-        // Signal should still be functional
-        source.value = 9999
-        testSleep(50)
-        assertEquals(9999, pairwise.value.second)
     }
 
     // =========================================================================
@@ -74,49 +60,33 @@ class ComprehensiveThreadSafetyTest {
         val source = DefaultMutableSignal(0)
         val other = DefaultMutableSignal(100)
         val combined = source.withLatestFrom(other) { a, b -> a + b }
-        val emissions = CopyOnWriteArrayList<Int>()
-
-        combined.subscribe { result ->
-            result.onSuccess { emissions.add(it) }
-        }
-        emissions.clear()
-
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Source writers
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    source.value = i
+        val emissions = CopyOnWriteArrayList<Result<Int>>()
+        val cancel = combined.subscribe { emissions.add(it) }
+        try {
+            emissions.clear()
+            runConcurrently(4) { worker ->
+                repeat(100) {
+                    if (worker < 2) source.update { it + 1 }
+                    else other.update { it + 1_000 }
                 }
-                doneLatch.countDown()
             }
+
+            // The thousands encode the secondary, the remainder the primary.
+            assertEquals(200, source.value)
+            assertEquals(200_100, other.value)
+            val sums = emissions.map { it.getOrThrow() }
+            assertTrue(sums.isNotEmpty())
+            assertTrue(sums.all { it / 1_000 in 0..200 && it % 1_000 in 101..300 })
+            assertEquals(300, sums.last() % 1_000)
+            val count = emissions.size
+            other.value = 500
+            assertEquals(count, emissions.size)
+            source.value = 50
+            assertEquals(550, emissions.last().getOrThrow())
+        } finally {
+            cancel()
+            combined.close()
         }
-
-        // Other writers
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    other.value = i * 10
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
-
-        // All emissions should be valid sums
-        assertTrue(emissions.isNotEmpty())
-
-        // Signal should still be functional
-        source.value = 50
-        other.value = 500
-        testSleep(50)
-        assertEquals(550, combined.value)
     }
 
     // =========================================================================
@@ -863,32 +833,10 @@ class ComprehensiveThreadSafetyTest {
     @Test
     fun `concurrent - toggle operator thread safety`() = repeat(5) {
         val signal = DefaultMutableSignal(false)
-        val toggleCount = AtomicInt(0)
-
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) {
-                    signal.toggle()
-                    toggleCount.incrementAndFetch()
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
-
-        // Total toggles performed
-        assertEquals(400, toggleCount.load())
-
-        // Signal is still functional
-        val before = signal.value
+        runConcurrently(4) { repeat(100) { signal.toggle() } }
+        assertFalse(signal.value)
         signal.toggle()
-        assertEquals(!before, signal.value)
+        assertTrue(signal.value)
     }
 
     @Test

@@ -15,11 +15,15 @@ class DefaultBindableMutableSignal<T>(
     override fun bindTo(newSignal: MutableSignal<T>) = replaceSource(newSignal)
 
     private fun writable(): MutableSignal<T>? {
-        val signal = currentSignal()
-        if (isClosed) return null
-        checkNotNull(signal) { "BindableMutableSignal is not bound" }
-        check(!signal.isClosed) { "Bound signal has been closed" }
-        return signal
+        var proxy = this
+        while (true) {
+            val signal = proxy.currentSignal()
+            if (proxy.isClosed) return null
+            checkNotNull(signal) { "BindableMutableSignal is not bound" }
+            check(!signal.isClosed) { "Bound signal has been closed" }
+            if (signal !is DefaultBindableMutableSignal<T>) return signal
+            proxy = signal
+        }
     }
 
     override var value: T

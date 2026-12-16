@@ -38,6 +38,9 @@ fun <T> mutableSignalOf(initial: T): MutableSignal<T> =
 /**
  * Creates a [io.github.fenrur.signal.BindableSignal] optionally bound to an initial signal.
  *
+ * Use `initialSignal = null` for an unbound proxy and `initialValue = null`
+ * for a bound nullable value.
+ *
  * @param initialSignal optional initial signal to bind to
  * @param takeOwnership if true, closes bound signals when unbinding
  * @return a BindableSignal
@@ -67,7 +70,10 @@ fun <T> bindableSignalOf(
 /**
  * Creates a [io.github.fenrur.signal.BindableMutableSignal] optionally bound to an initial signal.
  *
- * @param initialSignal optional initialSignal signal to bind to
+ * Use `initialSignal` to bind a mutable source of the same type and
+ * `initialValue` to store a value, including null or a signal object.
+ *
+ * @param initialSignal optional initial signal to bind to
  * @param takeOwnership if true, closes bound signals when unbinding
  * @return a BindableMutableSignal
  */
@@ -93,6 +99,32 @@ fun <T> bindableMutableSignalOf(
     DefaultBindableMutableSignal(
         mutableSignalOf(initialValue), takeOwnership
     )
+
+// More specific overloads diagnose positional calls that otherwise compile
+// with different meanings. Their JVM names leave existing Java calls intact.
+private const val AMBIGUOUS_NULL =
+    "Use initialValue = null to store null, or initialSignal = null to create an unbound proxy."
+
+@Deprecated(AMBIGUOUS_NULL, level = DeprecationLevel.ERROR)
+@kotlin.jvm.JvmSynthetic
+@JvmName("rejectAmbiguousReadOnlyNull")
+fun <T> bindableSignalOf(ambiguous: Nothing?, takeOwnership: Boolean = false): BindableSignal<T> =
+    error(AMBIGUOUS_NULL)
+
+@Deprecated(AMBIGUOUS_NULL, level = DeprecationLevel.ERROR)
+@kotlin.jvm.JvmSynthetic
+@JvmName("rejectAmbiguousMutableNull")
+fun <T> bindableMutableSignalOf(ambiguous: Nothing?, takeOwnership: Boolean = false): BindableMutableSignal<T> =
+    error(AMBIGUOUS_NULL)
+
+private const val AMBIGUOUS_BINDING =
+    "Use initialSignal with a MutableSignal of the same type, or initialValue to store the signal itself."
+
+@Deprecated(AMBIGUOUS_BINDING, level = DeprecationLevel.ERROR)
+@kotlin.jvm.JvmSynthetic
+@JvmName("rejectIncompatibleBinding")
+fun <T> bindableMutableSignalOf(ambiguous: Signal<T>?, takeOwnership: Boolean = false): BindableMutableSignal<T> =
+    error(AMBIGUOUS_BINDING)
 
 // =============================================================================
 // KOTLIN COROUTINES FLOW INTEGRATION

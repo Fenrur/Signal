@@ -195,7 +195,7 @@ println(bindable.value) // 200
 val unbound = bindableSignalOf<String>()
 
 // Create with initial signal binding
-val withSignal = bindableSignalOf(signalOf(42))
+val withSignal = bindableSignalOf(initialSignal = signalOf(42))
 println(withSignal.value) // 42
 
 // Create with initial value (creates internal signal automatically)
@@ -260,6 +260,20 @@ A `BindableMutableSignal<T>` acts as a proxy to another `MutableSignal`. Read an
 
 Writable proxies reject closed sources, both at construction and on replacement. Both proxy types validate a replacement and prepare any required subscription before switching. If setup fails, the old binding stays active and the caller retains ownership of the replacement. Cleanup failures after a successful switch are reported with the new binding already active. Closing tries every cleanup, then reports the first error with any additional failures attached.
 
+Use `initialSignal` to bind a source and `initialValue` to store a value. Both binding factories reject a positional `null` in Kotlin. For example, a writable proxy for `Any` cannot bind a `MutableSignal<String>`. Pass `initialValue = strings` explicitly to store the signal object.
+
+```kotlin
+val unbound = bindableMutableSignalOf<String?>(initialSignal = null)
+val nullable = bindableMutableSignalOf<String?>(initialValue = null)
+check(!unbound.isBound() && nullable.isBound() && nullable.value == null)
+
+val strings = mutableSignalOf("start")
+val binding = bindableMutableSignalOf(initialSignal = strings)
+val stored = bindableMutableSignalOf<Any>(initialValue = strings)
+stored.value = 42
+check(binding.value == "start")
+```
+
 With ownership enabled, a source reclaimed during detachment stays open under its new binding. Once the proxy has started closing a source it rejects a concurrent attempt to reclaim it. Avoid sharing ownership between proxies.
 
 ```kotlin
@@ -289,7 +303,7 @@ Works the same as `BindableSignal`, but for `MutableSignal` sources:
 val withValue = bindableMutableSignalOf(initialValue = "Hello")
 
 // Create with initial mutable signal binding
-val withSignal = bindableMutableSignalOf(mutableSignalOf(42))
+val withSignal = bindableMutableSignalOf(initialSignal = mutableSignalOf(42))
 
 // Ownership mode
 val owned = bindableMutableSignalOf<Int>(takeOwnership = true)
@@ -402,6 +416,8 @@ val sampled = a.withLatestFrom(b) { x, y -> x + y }
 ```
 
 `withLatestFrom` samples both values for explicit reads, projections and new subscribers. Only a change in the primary's observable result triggers notifications. A secondary update alone, an equal-valued rebind or a primary round trip from 1 to 2 and back to 1 in one batch leaves existing subscribers untouched. A subscription inside a batch sees the current sample immediately. When the primary finishes at a different value, the notification samples both final inputs.
+
+For example, with addition and inputs `1` and `10`, an existing subscriber sees `11`. During a batch the primary becomes `2`, a second subscriber sees `12`, the secondary becomes `20`, and the primary returns to `1`. Only the second subscriber receives `21` at batch end. This also applies through a projection and to a subscriber making its first Reactive Streams request.
 
 ### Boolean
 
@@ -584,7 +600,7 @@ cache.remove("a")    // {}
 
 `batch` defers change notifications until the outermost batch completes. Multiple writes to the same signal share one pending notification. A subscription created inside the block still receives its initial value immediately.
 
-The queue is shared. Overlapping batches can delay each other's notifications. Writes take effect immediately, so explicit reads inside the block see the current state. The block does not provide transaction isolation or rollback. Pending updates are flushed even if the block throws.
+The queue is shared. Overlapping batches can delay each other's notifications. Writes take effect immediately, so explicit reads inside the block see the current state. The block does not provide transaction isolation or rollback. Pending updates are flushed even if the block throws. The original exception remains the cause reported to the caller. An unexpected flush failure is attached as a suppressed exception.
 
 ```kotlin
 val firstName = mutableSignalOf("John")
@@ -644,7 +660,9 @@ println(result) // "Operation completed"
 
 ## Glitch-Free Semantics
 
-Writes mark dependent signals for validation. A read samples each shared input once, evaluates its dependents and checks the versions before publishing a result. In a diamond, both branches use the same source revision. Equal results suppress duplicate callbacks. A transformation error is delivered as `Result.failure` and a later successful input can recover.
+Writes mark dependent signals for validation. A read samples each shared input once, evaluates its dependents and checks the versions before publishing a result. In a diamond, both branches use the same source revision. Equal results suppress duplicate callbacks. A transformation error is delivered as `Result.failure` and a later successful input can recover. If application equality throws during notification filtering, the library forwards the revision because it cannot establish that the values are equal.
+
+If a newly selected inner signal refuses a subscription during propagation, `flatten` reports the failure to its observers, including downstream projections and samplers. A read can retry the connection. Selecting a working source delivers recovery even if its value equals the last successful value. When a selection creates a cycle, changing the selector or rebinding a proxy on that path can restore notifications without an explicit read.
 
 ```kotlin
 val source = mutableSignalOf(1)
@@ -716,7 +734,7 @@ The first positive request receives the current state, including changes visible
 
 Each subscription buffers up to 256 waiting values while a callback is busy. At capacity, a newer value with demand replaces the last waiting value. The first 255 keep their order and the replacement uses the reserved credit. This bounds retained references even with unlimited demand. Use a separate event log if every intermediate state must survive a slow consumer.
 
-Cancellation discards queued values. Invalid demand terminates with `IllegalArgumentException`. A throwing third-party unsubscribe cannot replace that error or escape from `request` or `cancel`.
+Cancellation discards queued values and a pending terminal callback. An in-flight callback can finish. Invalid demand terminates with `IllegalArgumentException`. A throwing third-party unsubscribe cannot replace that error or escape from `request` or `cancel`.
 
 ### Java Flow (JVM only)
 
@@ -727,7 +745,9 @@ val signal = jdkPublisher.asJdkPublisher(initial = 0)
 
 ### Reading publisher-backed signals
 
-Both `asJdkPublisher` and Reactive Streams `asSignal` connect lazily. Supply `initial` for immediate reads or eager operators such as `map`. Without it, subscribe directly to start the publisher. Reading before its first item raises `IllegalStateException`. Completion preserves the last value, including an explicit initial value. Empty completion without an initial value delivers a terminal `NoSuchElementException` to current and future subscribers and throws the same error on read. No new upstream connection is made. As with other terminal errors, explicit `close()` releases observers.
+Name the argument when passing a single integer to a numeric publisher. Kotlin diagnoses a positional argument that could refer to the initial value or to demand. For example, `publisher.asSignal(initial = 42L)` supplies a value, while `publisher.asSignal(request = 42L)` requests 42 items when connected. The same names work for `jdkPublisher.asJdkPublisher(initial = 42)` and `jdkPublisher.asJdkPublisher(request = 42L)`.
+
+Both `asJdkPublisher` and Reactive Streams `asSignal` connect lazily. Supply `initial` for immediate reads or eager operators such as `map`. Without it, subscribe directly to start the publisher. The initial callback can be deferred until the first item or a terminal failure, including when a Kotlin object delegates `Signal` to the adapter. Reading before its first item raises `IllegalStateException`. Completion preserves the last value, including an explicit initial value. Empty completion without an initial value delivers a terminal `NoSuchElementException` to current and future subscribers and throws the same error on read. No new upstream connection is made. As with other terminal errors, explicit `close()` releases observers.
 
 Use the typed factories `withInitial` and `withoutInitial`, or the extensions above. A nullable publisher can use `initial = null`. The legacy JVM constructors accepting `initial` and `hasInitial` are deprecated. They reject `null` with `hasInitial = true` because type erasure prevents checking whether that constructor call was nullable.
 
@@ -745,7 +765,7 @@ Use JDK 17. Run the JVM tests, binary API check and Kotlin compilation checks to
 ./gradlew --dependency-verification strict jvmTest jvmApiCheck checkBindingTypes checkSignalClient
 ```
 
-`checkBindingTypes` compiles [a Kotlin client](src/compileTest/Bindings.kt) against the JVM JAR and checks the expected diagnostics for mutable bindings and nullable adapter arguments. `checkSignalClient` verifies the [operator catalogue](OPERATORS.md) against the source files and runs its example and [a separately compiled JVM 17 consumer](src/compileTest/Client.kt). The client exercises inline functions, overload selection and nullable initial values. Review any intended binary changes before updating [the JVM API baseline](api/signal.api) with `./gradlew jvmApiDump`. The [operator matrices](src/commonTest/kotlin/io/github/fenrur/signal/operators/ArithmeticContractMatrixTest.kt) and [Java client](src/jvmTest/java/io/github/fenrur/signal/operators/JavaInteropTest.java) check behavior and source compatibility.
+`checkBindingTypes` compiles [a Kotlin client](src/compileTest/Bindings.kt) against the JVM JAR and checks the expected diagnostics for mutable bindings, ambiguous positional calls and nullable adapter arguments. `checkSignalClient` verifies the [operator catalogue](OPERATORS.md) against the source files and runs its example and [a separately compiled JVM 17 consumer](src/compileTest/Client.kt). The client exercises inline functions, overload selection and nullable initial values. Review any intended binary changes before updating [the JVM API baseline](api/signal.api) with `./gradlew jvmApiDump`. The [operator matrices](src/commonTest/kotlin/io/github/fenrur/signal/operators/ArithmeticContractMatrixTest.kt) and [Java client](src/jvmTest/java/io/github/fenrur/signal/operators/JavaInteropTest.java) check behavior and source compatibility.
 
 For new API, expose interfaces and factories from `io.github.fenrur.signal` and keep implementation types internal. Existing `impl` signatures remain in the binary baseline for compatibility. Migrate callers to factories before a future major release removes deprecated constructors. Keep graph primitives behind the public `batch` function. A direct, unmatched `SignalGraph.endBatch()` throws and leaves the next batch intact.
 

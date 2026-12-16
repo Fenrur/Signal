@@ -22,11 +22,11 @@ internal class ListenerList<T> {
     private val entries = CopyOnWriteArrayList<Entry<T>>()
     val isEmpty: Boolean get() = entries.isEmpty()
 
-    fun subscribe(listener: SubscribeListener<T>, initial: () -> Snapshot<T>?): UnSubscriber {
+    fun subscribe(listener: SubscribeListener<T>, initial: (Entry<T>) -> Snapshot<T>?): UnSubscriber {
         val entry = Entry(listener)
         entries.add(entry)
         try {
-            entry.start(initial())
+            entry.start(initial(entry))
         } catch (error: Throwable) {
             entry.cancel()
             entries.remove(entry)
@@ -48,7 +48,7 @@ internal class ListenerList<T> {
         closeListeners.finish()
     }
 
-    private class Entry<T>(val listener: SubscribeListener<T>) {
+    internal class Entry<T>(val listener: SubscribeListener<T>) {
         // The initial callback owns delivery until it returns, including during
         // a reentrant write. Producers never wait for user code to complete.
         private val active = AtomicBoolean(true)
@@ -60,6 +60,8 @@ internal class ListenerList<T> {
         // On JS, a Kotlin class cannot implement a function interface.
         @Suppress("UNCHECKED_CAST")
         private val revisionListener = listener as? RevisionListener<T>
+
+        fun isActive() = active.load()
 
         fun cancel() {
             active.store(false)
@@ -77,7 +79,7 @@ internal class ListenerList<T> {
 
         private fun deliver(last: Snapshot<T>?, next: Snapshot<T>) {
             if (revisionListener != null) revisionListener.onRevision(next)
-            else if (last == null || last.result != next.result) listener(next.result)
+            else if (last == null || !last.result.sameResult(next.result)) listener(next.result)
         }
 
         fun offer(value: Snapshot<T>) {

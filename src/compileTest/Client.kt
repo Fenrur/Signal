@@ -32,4 +32,25 @@ fun main() {
     val jdk: Signal<String?> = Flow.Publisher<String?> {}.asJdkPublisher(initial = null)
     val rs: Signal<String?> = Publisher<String?> {}.asSignal(initial = null)
     check(jdk.value == null && rs.value == null)
+
+    check(!bindableSignalOf<String?>(initialSignal = null).isBound())
+    check(!bindableMutableSignalOf<String?>(initialSignal = null).isBound())
+    check(bindableSignalOf<String?>(initialValue = null).value == null)
+    check(bindableMutableSignalOf<String?>(initialValue = null).value == null)
+    val strings = mutableSignalOf("start")
+    val bound = bindableMutableSignalOf(initialSignal = strings)
+    val stored = bindableMutableSignalOf<Any>(initialValue = strings)
+    check(stored.value === strings)
+    stored.value = 42
+    check(bound.value == "start")
+    bound.value = "next"
+    check(strings.value == "next")
+    check(bindableMutableSignalOf(strings).currentSignal() === strings)
+
+    val ints = Flow.Publisher<Int> {}
+    val longs = Publisher<Long> {}
+    check(ints.asJdkPublisher(initial = 42).value == 42)
+    check(longs.asSignal(initial = 42L).value == 42L)
+    check(runCatching { ints.asJdkPublisher(request = 42).value }.isFailure)
+    check(runCatching { longs.asSignal(request = 42L).value }.isFailure)
 }

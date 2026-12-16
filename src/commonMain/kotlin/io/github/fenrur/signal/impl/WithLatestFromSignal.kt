@@ -28,24 +28,27 @@ class WithLatestFromSignal<A, B, R>(
         override fun execute() {
             pending.store(false)
             if (!hasDemand || isClosed) return
-            val current = ReadPass.sample(source)
+            val current = ReadPass.notification(source)
             val previous = lastTrigger.exchange(current)
-            if (previous == null || previous.result != current.result) notifyDependents()
+            if (previous == null || !previous.result.sameResult(current.result)) notifyDependents()
         }
     }
 
     init { initialize() }
 
     internal override fun inputs(pass: ReadPass): List<Signal<*>> {
-        if (hasDemand && lastTrigger.load() == null) {
-            lastTrigger.compareAndSet(null, pass.read(source))
+        if (hasDemand) {
+            val previous = lastTrigger.load()
+            if (previous == null) lastTrigger.compareAndSet(null, pass.read(source))
+            else pass.watchPrimary(this, previous)
         }
         return dependencies
     }
 
-    override fun reconcile() {
-        super.reconcile()
-        if (!hasDemand) lastTrigger.store(null)
+    internal override val iterativeConnections: Boolean get() = true
+
+    internal override fun onIdle() {
+        lastTrigger.store(null)
     }
 
     override fun markDirty() {

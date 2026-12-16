@@ -20,7 +20,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         fun matches(other: Input): Boolean =
             signal === other.signal && snapshot.version == other.snapshot.version &&
                 (signal is SourceSignalNode || signal is ComputedSignalNode ||
-                    snapshot.result == other.snapshot.result)
+                    snapshot.result.sameResult(other.snapshot.result))
     }
 
     internal class Success<T>(val value: T, val inputs: List<Input>)
@@ -48,7 +48,8 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         val inputs: List<Input>?,
         val output: Snapshot<T>,
         val success: Success<T>?,
-        val rejectedWrite: Boolean = false
+        val rejectedWrite: Boolean = false,
+        val validationFailure: Boolean = false
     )
 
     private val cache = AtomicReference<Cache<R>?>(null)
@@ -71,9 +72,11 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     // publishes a changed value can run the corresponding external action.
     internal open fun afterPublish(value: R) {}
 
-    // Only final built-ins that use the base reconcile and dirty propagation
-    // opt in. Other nodes, including custom subclasses, keep virtual dispatch.
+    // Built-ins opt in separately for dirty propagation and edge management.
+    // Custom subclasses keep virtual dispatch for both operations.
     internal open val standardEdges: Boolean get() = false
+    internal open val iterativeConnections: Boolean get() = standardEdges
+    internal open fun onIdle() {}
 
     // A selector must be sampled before dynamic input resolution.
     internal open val selector: Signal<*>? get() = null
@@ -94,8 +97,22 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     // One suspended computation per level. Capture the old cache before
     // descending, so a racing publication still causes the whole pass to retry.
     internal inner class Evaluation {
-        init { dirty.store(false) }
+        private val invalidated = dirty.exchange(false)
         private val old = cache.load()
+
+        // All effects for this invalidation share a failed connection attempt.
+        // An explicit read or a new invalidation may try the connection again.
+        fun pendingFailure(): Snapshot<R>? =
+            if (!invalidated && old?.validationFailure == true) old.output else null
+
+        fun fail(pass: ReadPass, error: Throwable): Snapshot<R> {
+            pass.checkStable()
+            val failure = Snapshot<R>((old?.output?.version ?: 0L) + 1, Result.failure(error))
+            val next = Cache(null, failure, old?.success, validationFailure = true)
+            if (!cache.compareAndSet(old, next)) throw ReadPass.Retry()
+            SignalGraph.incrementGlobalVersion()
+            return failure
+        }
 
         fun finish(pass: ReadPass, inputs: List<Input>): Snapshot<R> = evaluate(pass, old, inputs)
     }
@@ -117,7 +134,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         // A rebind can expose a distinct but equal object, even through
         // identity maps. Update the read revision independently of equality.
         // ListenerList and afterPublish still filter equal results.
-        val changed = old == null || result != old.output.result
+        val changed = old == null || !result.sameResult(old.output.result)
         val output = Snapshot((old?.output?.version ?: 0L) + 1, result)
         val success = if (result.isSuccess) Success(result.getOrThrow(), inputs) else old?.success
         val next = Cache(inputs, output, success)
@@ -146,14 +163,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
             pending.store(false)
             if (isClosed || listeners.isEmpty) return
             val epoch = SignalGraph.globalVersion.load()
-            val snapshot = try {
-                ReadPass.sample(this@AbstractComputedSignal)
-            } catch (error: Throwable) {
-                // Validation itself failed (e.g. connecting a dynamic source).
-                // This effect already runs on the notification queue.
-                listeners.emit(storeFailure(error, rejectedWrite = false))
-                return
-            }
+            val snapshot = ReadPass.notification(this@AbstractComputedSignal)
             if (SignalGraph.isInBatch() || epoch != SignalGraph.globalVersion.load()) {
                 SignalGraph.scheduleEffect(this)
             } else {
@@ -166,7 +176,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
 
     override fun markMaybeDirty() = markDirty()
 
-    private fun storeFailure(error: Throwable, rejectedWrite: Boolean): Snapshot<R> {
+    internal fun storeFailure(error: Throwable, rejectedWrite: Boolean = false): Snapshot<R> {
         while (true) {
             val old = cache.load()
             val failure = Snapshot<R>((old?.output?.version ?: 0L) + 1, Result.failure(error))
@@ -176,7 +186,8 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
             val inputs = if (rejectedWrite) ReadPass.capture {
                 sources.map { Input(it, read(it)) }
             } else null
-            if (cache.compareAndSet(old, Cache(inputs, failure, old?.success, rejectedWrite))) {
+            val next = Cache(inputs, failure, old?.success, rejectedWrite, validationFailure = !rejectedWrite)
+            if (cache.compareAndSet(old, next)) {
                 SignalGraph.incrementGlobalVersion()
                 return failure
             }
@@ -203,7 +214,34 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         }
     }
 
-    private class Removal(val upstream: AbstractComputedSignal<*>?, val cancel: UnSubscriber)
+    internal class Removal(val upstream: AbstractComputedSignal<*>?, val cancel: UnSubscriber) {
+        fun dispose() {
+            cancel()
+            upstream?.reconcile()
+        }
+    }
+
+    // Prepare edges before publishing them. On success release the displaced
+    // edges, on a lost race release only this attempt's registrations.
+    internal class ConnectionPlan(
+        val sources: List<Signal<*>>,
+        val current: () -> Boolean = { true },
+        val install: (List<Removal>) -> List<Removal>
+    )
+
+    internal open fun connectionPlan(): ConnectionPlan? {
+        val old = connections.load()
+        val wanted = if (isClosed || !hasDemand) emptyList() else sources
+        if (old == null && wanted.isEmpty()) return null
+        if (old != null && old.sources.size == wanted.size &&
+            wanted.indices.all { old.sources[it] === wanted[it] }
+        ) return null
+        return ConnectionPlan(wanted) { prepared ->
+            val next = if (wanted.isEmpty()) null else Connections(wanted, prepared)
+            if (connections.compareAndSet(old, next)) old?.remove.orEmpty() else prepared
+        }
+    }
+
     private class Connections(val sources: List<Signal<*>>, val remove: List<Removal>)
 
     private class Edge(val owner: AbstractComputedSignal<*>, val current: () -> Boolean) : DirtyMarkable {
@@ -218,11 +256,27 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
 
     internal val hasDemand: Boolean get() = !listeners.isEmpty || targets.isNotEmpty()
 
-    internal fun connect(source: Signal<*>, isCurrent: () -> Boolean = { true }): UnSubscriber {
+    // Rebinding uses the same edge representation as the iterative walk.
+    internal fun connect(source: Signal<*>, isCurrent: () -> Boolean): Removal {
+        val edge = prepare(source, isCurrent)
+        try {
+            edge.upstream?.reconcile()
+        } catch (failure: Throwable) {
+            disposeAll(listOf(edge::dispose), failure)
+        }
+        return edge
+    }
+
+    private fun prepare(source: Signal<*>, isCurrent: () -> Boolean): Removal {
         // A distinct edge for every registration lets a losing CAS undo only
         // its own work, even during concurrent disconnect/reconnect.
         val edge = Edge(this, isCurrent)
-        return when (source) {
+        if (source is AbstractComputedSignal<*> && source.iterativeConnections) {
+            source.targets.add(edge)
+            if (source.isClosed) source.targets.remove(edge)
+            return Removal(source) { source.targets.remove(edge) }
+        }
+        val remove = when (source) {
             is SourceSignalNode -> {
                 source.addTarget(edge)
                 val cancel: UnSubscriber = { source.removeTarget(edge) }
@@ -235,15 +289,17 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
             }
             else -> {
                 // A public Signal implementation may lack graph internals.
-                val first = AtomicBoolean(true)
-                // A failure is an input revision too. Pull it via value so
-                // every dependent sees the same failure and can recover.
-                source.subscribe {
-                    val initial = first.exchange(false)
-                    if (!initial && isCurrent()) batch { markDirty() }
+                // The initial pull follows registration. It covers callbacks
+                // during subscribe(), but a deferred first callback is a change.
+                val registered = AtomicBoolean(false)
+                val cancel = source.subscribe {
+                    if (registered.load() && isCurrent()) batch { markDirty() }
                 }
+                registered.store(true)
+                cancel
             }
         }
+        return Removal(null, remove)
     }
 
     /** Reconcile demand and connections without calling outside code under a lock. */
@@ -265,35 +321,20 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
 
         val reconcileGraph = DeepRecursiveFunction<AbstractComputedSignal<*>, Unit> { node ->
             while (true) {
-                val old = node.connections.load()
-                val wanted = if (node.isClosed || !node.hasDemand) emptyList() else node.sources
-                if (old == null && wanted.isEmpty()) break
-                if (old != null && old.sources.size == wanted.size &&
-                    wanted.indices.all { old.sources[it] === wanted[it] }
-                ) break
-
+                val plan = node.connectionPlan() ?: break
                 val prepared = mutableListOf<Removal>()
                 var failure: Throwable? = null
                 try {
-                    for (source in wanted) {
-                        if (source is AbstractComputedSignal<*> && source.standardEdges) {
-                            // Stage the edge before descending so rollback is
-                            // also stack-safe if a distant subscription fails.
-                            val upstream: AbstractComputedSignal<*> = source
-                            val edge = Edge(node) { true }
-                            upstream.targets.add(edge)
-                            prepared.add(Removal(upstream) { upstream.targets.remove(edge) })
-                            if (upstream.isClosed) upstream.targets.remove(edge)
-                            callRecursive(upstream)
-                        } else prepared.add(Removal(null, node.connect(source)))
+                    for (source in plan.sources) {
+                        val edge = node.prepare(source, plan.current)
+                        // Stage before descending so rollback is stack-safe too.
+                        prepared.add(edge)
+                        edge.upstream?.let { callRecursive(it) }
                     }
                 } catch (error: Throwable) {
                     failure = error
                 }
-                val next = if (wanted.isEmpty()) null else Connections(wanted, prepared)
-                val remove = if (failure == null && node.connections.compareAndSet(old, next)) {
-                    old?.remove.orEmpty()
-                } else prepared
+                val remove = if (failure == null) plan.install(prepared) else prepared
                 for (removal in remove) {
                     try {
                         removal.cancel()
@@ -305,6 +346,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                 failure?.let { throw it }
                 // Demand may have changed while connecting or disconnecting.
             }
+            if (!node.hasDemand) node.onIdle()
         }
     }
 
@@ -330,9 +372,9 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     override fun subscribe(listener: SubscribeListener<R>): UnSubscriber {
         if (isClosed) return {}
         val cancel = try {
-            listeners.subscribe(listener) {
+            listeners.subscribe(listener) { entry ->
                 reconcile()
-                if (isClosed) null else ReadPass.sample(this)
+                if (isClosed) null else ReadPass.observe(this, entry::isActive, entry::offer)
             }
         } catch (error: Throwable) {
             disposeAll(listOf(::reconcile), error)

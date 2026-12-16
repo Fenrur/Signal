@@ -19,9 +19,10 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
     // Demand is part of the record even while unbound. A concurrent change
     // of demand forces the switch to retry with the right subscription.
     private inner class Binding(val signal: S?, val observed: Boolean) {
-        val disconnect: UnSubscriber? = if (observed && signal != null) {
-            connect(signal) { binding.load() === this }
-        } else null
+        // Written only before the binding CAS publishes this generation.
+        var edge: Removal? = null
+        val disconnect: UnSubscriber? get() = edge?.let { it::dispose }
+        fun isCurrent() = binding.load() === this
     }
 
     // Access only under the revision guard. A pending retirement belongs to
@@ -33,6 +34,11 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
     // active only while its own record is installed.
     private val binding: AtomicReference<Binding?> = AtomicReference(Binding(initial, false))
 
+    // A rejected cyclic path may observe a rebind without reading or
+    // connecting the current (cyclic) value.
+    private val changes = lazy { DefaultMutableSignal(0L) }
+    internal val bindingChanges get() = changes.value
+
     override val sources: List<Signal<*>> get() = listOfNotNull(binding.load()?.signal)
     override val isClosed: Boolean get() = binding.load() == null
     override fun currentSignal(): S? = binding.load()?.signal
@@ -43,13 +49,20 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
         return readAt(0)
     }
 
-    override fun reconcile() {
-        while (true) {
-            val old = binding.load() ?: return
-            val observed = hasDemand
-            if (old.observed == observed) return
-            val next = Binding(old.signal, observed)
-            if (binding.compareAndSet(old, next)) old.disconnect?.invoke() else next.disconnect?.invoke()
+    internal override val standardEdges: Boolean
+        get() = this is DefaultBindableMutableSignal<*> || this::class == DefaultBindableSignal::class
+
+    override fun reconcile() = super.reconcile()
+
+    internal override fun connectionPlan(): ConnectionPlan? {
+        val old = binding.load() ?: return null
+        val observed = hasDemand
+        if (old.observed == observed) return null
+        val next = Binding(old.signal, observed)
+        val wanted = if (observed) listOfNotNull(next.signal) else emptyList()
+        return ConnectionPlan(wanted, next::isCurrent) { prepared ->
+            next.edge = prepared.singleOrNull()
+            if (binding.compareAndSet(old, next)) listOfNotNull(old.edge) else prepared
         }
     }
 
@@ -63,11 +76,15 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
             // A rejected subscription leaves both the previous edge and its
             // ownership intact. No user code runs under the revision guard.
             val next = Binding(newSignal, old.observed)
+            if (old.observed) next.edge = connect(newSignal, next::isCurrent)
             if (!install(old, next)) continue
             batch {
                 invalidateInputs()
                 SignalGraph.incrementGlobalVersion()
-                retire(old) { markDirty() }
+                retire(old) {
+                    if (changes.isInitialized()) bindingChanges.update { it + 1 }
+                    markDirty()
+                }
             }
             return
         }
@@ -136,11 +153,35 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
         }))
     }
 
-    override fun close() {
-        val old = binding.exchange(null) ?: return
+    private fun detach(onFailure: (Throwable) -> Unit): Signal<*>? {
+        val old = binding.exchange(null) ?: return null
         invalidateInputs()
         SignalGraph.incrementGlobalVersion()
-        val close = if (takeOwnership) old.signal?.let { it::close } else null
-        disposeAll(listOfNotNull({ super.close() }, old.disconnect, close))
+        try {
+            val stopWatching = if (changes.isInitialized()) bindingChanges::close else null
+            disposeAll(listOfNotNull({ super.close() }, stopWatching, old.disconnect))
+        } catch (error: Throwable) {
+            onFailure(error)
+        }
+        return if (takeOwnership) old.signal else null
+    }
+
+    override fun close() {
+        // Detach each owner before closing its source. Continue after a failed
+        // cleanup and preserve virtual close() at the first custom boundary.
+        var node: AbstractBindingSignal<*, *> = this
+        var failure: Throwable? = null
+        while (true) {
+            val owned = node.detach { error ->
+                val first = failure
+                if (first == null) failure = error else if (error !== first) first.addSuppressed(error)
+            }
+            if (owned is AbstractBindingSignal<*, *> && owned.standardEdges) {
+                node = owned
+            } else {
+                disposeAll(listOfNotNull(owned?.let { it::close }), failure)
+                return
+            }
+        }
     }
 }

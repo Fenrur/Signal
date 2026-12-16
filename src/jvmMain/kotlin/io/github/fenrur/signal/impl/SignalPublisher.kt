@@ -79,9 +79,9 @@ private class SignalSubscription<T>(
             demand = if (n >= Long.MAX_VALUE - demand) Long.MAX_VALUE else demand + n
             if (!firstRequest) return
             firstRequest = false
-            // A request from onSubscribe precedes registration. An adapter
-            // waiting for its first item also has nothing to sample yet.
-            if (!received) return
+            // A request from onSubscribe precedes registration. Once registered
+            // a value may be readable even if a batch delays the first callback.
+            if (!received && unsubscribe == null) return
             sampling = true
         }
 
@@ -89,7 +89,7 @@ private class SignalSubscription<T>(
         // subscription lock across user code or charge demand for that echo.
         while (true) {
             val current = try {
-                ReadPass.sample(signal)
+                ReadPass.observe(signal, { synchronized(lock) { !terminated } }, ::accept)
             } catch (error: Throwable) {
                 return terminate(error)
             }
@@ -100,6 +100,7 @@ private class SignalSubscription<T>(
                     true
                 } else {
                     sampling = false
+                    if (!received && current.result.exceptionOrNull() is AwaitingPublisherValue) return
                     cursor = current
                     current.result.getOrNull()?.let { enqueue(it) }
                     false
@@ -131,7 +132,7 @@ private class SignalSubscription<T>(
             old
         }
         // Signal serializes each subscription. Keep application equals outside the lock.
-        if (previous != null && previous.result == snapshot.result) return
+        if (previous != null && previous.result.sameResult(snapshot.result)) return
         synchronized(lock) {
             if (terminated || demand == 0L) return
             enqueue(item)
@@ -167,9 +168,12 @@ private class SignalSubscription<T>(
 
     override fun cancel() {
         val remove = synchronized(lock) {
-            if (terminated) return
+            // A terminal event may still be queued behind an in-flight onNext.
+            // Only a detached downstream has cancelled or claimed that event.
+            if (downstream == null) return
             terminated = true
             downstream = null
+            failure = null
             cursor = null
             queue.clear()
             unsubscribe.also { unsubscribe = null }
@@ -184,12 +188,15 @@ private class SignalSubscription<T>(
         }
         while (true) {
             val subscriber: Subscriber<in T>
+            var error: Throwable? = null
             val next = synchronized(lock) {
                 subscriber = downstream ?: return
                 when {
                     queue.isNotEmpty() -> queue.removeFirst()
                     terminated -> {
                         downstream = null
+                        error = failure
+                        failure = null
                         null
                     }
                     else -> {
@@ -199,9 +206,8 @@ private class SignalSubscription<T>(
                 }
             }
             if (next == null) {
-                val error = failure
                 runCatching {
-                    if (error == null) subscriber.onComplete() else subscriber.onError(error)
+                    error?.let(subscriber::onError) ?: subscriber.onComplete()
                 }
                 return
             }

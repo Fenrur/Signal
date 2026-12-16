@@ -46,8 +46,10 @@ interface Signal<out T> : AutoCloseable, ReadOnlyProperty<Any?, T> {
     /**
      * Subscribes to changes in this signal.
      *
-     * The listener will be called immediately with the current value,
-     * and then whenever the value changes.
+     * A signal with a current result calls the listener immediately, then
+     * delivers distinct changes. A publisher adapter without an initial
+     * value can defer its first callback until an item or failure arrives.
+     * Reading [value] while waiting throws [IllegalStateException].
      *
      * @param listener the callback to invoke on value changes or errors
      * @return a function to unsubscribe from this signal

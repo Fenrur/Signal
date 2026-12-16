@@ -6,6 +6,12 @@ import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
 import java.util.concurrent.atomic.AtomicBoolean
 
+// Readable failures are terminal. This one transient state must preserve
+// demand even through a public Signal facade that delegates value and subscribe.
+internal class AwaitingPublisherValue : IllegalStateException(
+    "Publisher has no value yet. Supply an initial value for immediate reads"
+)
+
 /**
  * Shared lifecycle for the JDK Flow and Reactive Streams adapters. The protocol
  * boundary deliberately references neither optional API.
@@ -45,7 +51,7 @@ internal class PublisherSignal<T>(
 
     override val value: T
         get() {
-            val state = current ?: throw IllegalStateException("Publisher has no value yet. Supply an initial value for immediate reads")
+            val state = current ?: throw AwaitingPublisherValue()
             return state.result.getOrThrow()
         }
 
@@ -108,18 +114,33 @@ internal class PublisherSignal<T>(
         }
 
         private fun publish(result: Result<T>, cancelUpstream: Boolean = false) {
-            val cleanup = synchronized(lock) {
-                if (active !== this) return
-                val upstream = if (cancelUpstream) cancel else null
-                if (result.isFailure) finish()
-                if (current?.result == result) return
-                current = Snapshot(version + 1, result)
-                upstream
-            }
-            try {
-                cleanup?.invoke()
-            } finally {
-                notifyObservers()
+            while (true) {
+                val previous = synchronized(lock) {
+                    if (active !== this) return
+                    current
+                }
+                // Application equality can block, close this signal, or cause a
+                // nested publication. Commit only against the state we compared.
+                val equal = previous != null && previous.result.sameResult(result)
+                var cleanup: UnSubscriber? = null
+                val committed = synchronized(lock) {
+                    if (active !== this) return
+                    if (current !== previous) false
+                    else {
+                        if (equal) return
+                        if (cancelUpstream) cleanup = cancel
+                        if (result.isFailure) finish()
+                        current = Snapshot(version + 1, result)
+                        true
+                    }
+                }
+                if (!committed) continue
+                try {
+                    cleanup?.invoke()
+                } finally {
+                    notifyObservers()
+                }
+                return
             }
         }
 
