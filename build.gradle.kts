@@ -1,4 +1,6 @@
 import java.io.ByteArrayOutputStream
+import org.gradle.plugins.signing.Sign
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("multiplatform") version "2.1.20"
@@ -19,8 +21,10 @@ kotlin {
 
     // ============ TARGETS ============
 
+    jvmToolchain(17)
     jvm {
         compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
             freeCompilerArgs.add("-Xjsr305=strict")
         }
     }
@@ -131,12 +135,12 @@ dependencies {
     bindingCompiler("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.20")
 }
 
+val clientClasspath = files(tasks.named("jvmJar"), configurations.named("jvmCompileClasspath"))
 val checkBindingTypes by tasks.registering(JavaExec::class) {
     group = "verification"
     description = "Check that Kotlin rejects unsafe mutable bindings."
     val fixture = file("src/compileTest/Bindings.kt")
-    val clientClasspath = files(tasks.named("jvmJar"), configurations.named("jvmCompileClasspath"))
-    val output = layout.buildDirectory.dir("compileTest")
+    val output = layout.buildDirectory.dir("compileTest/bindings")
     inputs.file(fixture)
     inputs.files(clientClasspath)
     classpath = bindingCompiler
@@ -145,7 +149,7 @@ val checkBindingTypes by tasks.registering(JavaExec::class) {
     errorOutput = diagnostics
     isIgnoreExitValue = true
     doFirst {
-        args("-no-stdlib", "-no-reflect", "-Xrender-internal-diagnostic-names",
+        args("-no-stdlib", "-no-reflect", "-jvm-target", "17", "-Xrender-internal-diagnostic-names",
             "-classpath", clientClasspath.asPath, "-d", output.get().asFile, fixture)
     }
     doLast {
@@ -160,7 +164,80 @@ val checkBindingTypes by tasks.registering(JavaExec::class) {
     }
 }
 
-tasks.named("check") { dependsOn(checkBindingTypes) }
+val catalogue = file("OPERATORS.md")
+val catalogueSample = layout.buildDirectory.file("compileTest/Catalogue.kt")
+val checkOperatorCatalogue by tasks.registering {
+    group = "verification"
+    description = "Check every operator source, test link and count, and extract the published sample."
+    val declarations = fileTree("src") { include("commonMain/**/operators/*.kt", "jvmMain/**/operators/*.kt") }
+    val tests = fileTree("src") { include("commonTest/**/operators/*.kt", "jvmTest/**/operators/*.kt") }
+    inputs.files(catalogue, declarations, tests)
+    outputs.file(catalogueSample)
+    doLast {
+        val markdown = catalogue.readText()
+        val family = Regex("""\| \[`[^`]+`\]\((src/[^)]+)\) \| (\d+) \| \[(\d+)\]\((src/[^)]+)\)""")
+        val functions = Regex("""(?m)^\s*(?:(?:public|infix|operator|inline|suspend|tailrec) )*fun """)
+        val listed = mutableSetOf<File>()
+        for (match in family.findAll(markdown)) {
+            val (source, signatures, cases, test) = match.destructured
+            check(listed.add(file(source))) { "Duplicate catalogue entry for $source" }
+            check(file(source) in declarations && functions.findAll(file(source).readText()).count() == signatures.toInt()) {
+                "Check the link and signature count for $source"
+            }
+            check(file(test) in tests && Regex("""@Test\b""").findAll(file(test).readText()).count() == cases.toInt()) {
+                "Check the link and test count for $test"
+            }
+        }
+        check(listed == declarations.files) { "Missing entries in OPERATORS.md: ${declarations.files - listed}" }
+        val example = markdown.substringAfter("```kotlin\n").substringBefore("\n```")
+        catalogueSample.get().asFile.writeText("package catalogue\n\n$example")
+    }
+}
+
+val clientOutput = layout.buildDirectory.dir("compileTest/client")
+val compileSignalClient by tasks.registering(JavaExec::class) {
+    val fixture = file("src/compileTest/Client.kt")
+    dependsOn(checkOperatorCatalogue)
+    inputs.files(fixture, catalogueSample, clientClasspath)
+    outputs.dir(clientOutput)
+    classpath = bindingCompiler
+    mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+    doFirst {
+        args("-no-stdlib", "-no-reflect", "-jvm-target", "17", "-classpath", clientClasspath.asPath,
+            "-d", clientOutput.get().asFile, fixture, catalogueSample.get().asFile)
+    }
+}
+
+val checkSignalClient by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Compile and run the external Kotlin/JVM 17 client and catalogue sample."
+    dependsOn(compileSignalClient)
+    classpath = files(clientOutput, clientClasspath)
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    mainClass.set("consumer.ClientKt")
+}
+
+tasks.named("check") { dependsOn(checkBindingTypes, checkSignalClient) }
+
+val checkReleaseVersion by tasks.registering {
+    group = "verification"
+    description = "Require the release tag and Maven coordinates to match before signing."
+    val tag = providers.environmentVariable("GITHUB_REF_NAME")
+    val ref = providers.environmentVariable("GITHUB_REF")
+    val release = providers.environmentVariable("RELEASE_TAG")
+    val expected = project.version.toString()
+    doLast {
+        val name = tag.orNull
+        check(expected.matches(Regex("""\d+\.\d+\.\d+""")) &&
+            name?.removePrefix("v") == expected && ref.orNull == "refs/tags/$name" &&
+            release.orElse(tag).orNull == name
+        ) { "Expected GitHub release and tag $expected or v$expected for the configured Maven version" }
+    }
+}
+
+if (providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "release") {
+    tasks.withType<Sign>().configureEach { dependsOn(checkReleaseVersion) }
+}
 
 mavenPublishing {
     publishToMavenCentral()

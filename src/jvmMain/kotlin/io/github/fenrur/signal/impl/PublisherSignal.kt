@@ -15,8 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * calls. Completion retains the last value. Failure retains the terminal error.
  */
 internal class PublisherSignal<T>(
-    initial: T?,
-    hasInitial: Boolean,
+    initial: Snapshot<T>?,
     private val request: Long,
     private val connect: (Observer<T>) -> Unit
 ) : Signal<T>, SourceSignalNode, CloseObservable {
@@ -39,15 +38,14 @@ internal class PublisherSignal<T>(
         private set
 
     @Volatile
-    @Suppress("UNCHECKED_CAST")
-    private var current: Snapshot<T>? =
-        if (hasInitial) Snapshot(0L, Result.success(initial as T)) else null
+    // null means waiting. An initial null is a *present* successful snapshot.
+    private var current: Snapshot<T>? = initial
 
     override val version: Long get() = current?.version ?: 0L
 
     override val value: T
         get() {
-            val state = current ?: throw IllegalStateException("Signal has not received any value yet")
+            val state = current ?: throw IllegalStateException("Publisher has no value yet. Supply an initial value for immediate reads")
             return state.result.getOrThrow()
         }
 
@@ -95,8 +93,12 @@ internal class PublisherSignal<T>(
 
         override fun onComplete() {
             synchronized(lock) {
-                if (active === this) finish()
+                if (active !== this) return
+                finish()
+                if (current != null) return
+                current = Snapshot(1, Result.failure(NoSuchElementException("Publisher completed without a value")))
             }
+            notifyObservers()
         }
 
         private fun finish() {
@@ -114,7 +116,14 @@ internal class PublisherSignal<T>(
                 current = Snapshot(version + 1, result)
                 upstream
             }
-            cleanup?.invoke()
+            try {
+                cleanup?.invoke()
+            } finally {
+                notifyObservers()
+            }
+        }
+
+        private fun notifyObservers() {
             SignalGraph.incrementGlobalVersion()
             batch {
                 for (target in targets) target.markDirty()

@@ -4,7 +4,11 @@ import io.github.fenrur.signal.BindingView
 import io.github.fenrur.signal.Signal
 
 /** Walk both proxy edges and computed dependencies. Shared diamond nodes are legal. */
-internal fun dependsOn(root: Signal<*>, target: Signal<*>): Boolean {
+internal fun dependsOn(
+    root: Signal<*>,
+    target: Signal<*>,
+    selectors: MutableList<Signal<*>>? = null
+): Boolean {
     val visited = mutableSetOf<SignalKey>()
     val pending = ArrayDeque<Signal<*>>()
     pending.addLast(root)
@@ -12,6 +16,7 @@ internal fun dependsOn(root: Signal<*>, target: Signal<*>): Boolean {
         val node = pending.removeLast()
         if (node === target) return true
         if (!visited.add(SignalKey(node))) continue
+        if (node is FlattenSignal<*>) selectors?.add(node.selector)
         when (node) {
             is BindingView<*> -> node.currentSignal()?.let { pending.addLast(it) }
             is AbstractComputedSignal<*> -> pending.addAll(node.dependencies)

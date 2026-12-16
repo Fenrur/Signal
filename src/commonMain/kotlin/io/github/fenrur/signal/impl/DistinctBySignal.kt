@@ -8,6 +8,7 @@ class DistinctBySignal<T, K>(
     private val keySelector: (T) -> K
 ) : AbstractComputedSignal<T>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 
     init {

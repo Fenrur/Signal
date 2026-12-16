@@ -7,22 +7,27 @@ import kotlin.concurrent.atomics.AtomicReference
 class FlattenSignal<T>(
     private val source: Signal<Signal<T>>
 ) : AbstractComputedSignal<T>() {
-    private val selected = AtomicReference<Signal<T>?>(null)
+    internal override val selector: Signal<*> get() = source
+    // Desired edges and the connections installed by reconcile() are separate.
+    private val wanted = AtomicReference<List<Signal<*>>>(listOf(source))
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>>
-        get() = listOfNotNull(source, selected.load())
+        get() = wanted.load()
 
     internal override val dependencies: List<Signal<*>>
         get() = listOfNotNull(source, runCatching { source.value }.getOrNull())
 
     internal override fun inputs(pass: ReadPass): List<Signal<*>> {
         val candidate = pass.read(source).result.getOrNull()
-        val inner = candidate?.takeUnless { it !== selected.load() && dependsOn(it, this) }
-        if (inner !== selected.load()) {
-            selected.store(inner)
-            reconcile()
-        }
-        return listOfNotNull(source, inner)
+        val selectors = mutableListOf<Signal<*>>()
+        val cyclic = candidate != null && dependsOn(candidate, this, selectors)
+        val inputs = if (cyclic) listOf(source) else listOfNotNull(source, candidate)
+        // Never install the circular edge. A switch of any independent
+        // selector on the rejected path can make it safe to reconnect.
+        wanted.store(if (cyclic) inputs + selectors.filterNot { dependsOn(it, this) } else inputs)
+        reconcile() // Also retry a previously rejected subscription.
+        return inputs
     }
 
     override fun Calculation<T>.computeValue(): T {

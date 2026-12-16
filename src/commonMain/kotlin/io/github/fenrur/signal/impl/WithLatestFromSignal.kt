@@ -15,8 +15,9 @@ class WithLatestFromSignal<A, B, R>(
     private val combiner: (A, B) -> R
 ) : AbstractComputedSignal<R>() {
     override val sources: List<Signal<*>> = listOf(source)
+    internal override val selector: Signal<*> get() = source
     internal override val dependencies: List<Signal<*>> = listOf(source, other)
-    private val lastTrigger = AtomicReference<Input?>(null)
+    private val lastTrigger = AtomicReference<Snapshot<A>?>(null)
 
     // Upstream invalidation can be speculative (e.g. a map to parity).
     // Only propagate to observers and descendants after the primary changes.
@@ -27,9 +28,9 @@ class WithLatestFromSignal<A, B, R>(
         override fun execute() {
             pending.store(false)
             if (!hasDemand || isClosed) return
-            val current = Input(source, ReadPass.sample(source))
+            val current = ReadPass.sample(source)
             val previous = lastTrigger.exchange(current)
-            if (previous == null || !previous.matches(current)) notifyDependents()
+            if (previous == null || previous.result != current.result) notifyDependents()
         }
     }
 
@@ -37,7 +38,7 @@ class WithLatestFromSignal<A, B, R>(
 
     internal override fun inputs(pass: ReadPass): List<Signal<*>> {
         if (hasDemand && lastTrigger.load() == null) {
-            lastTrigger.compareAndSet(null, Input(source, pass.read(source)))
+            lastTrigger.compareAndSet(null, pass.read(source))
         }
         return dependencies
     }

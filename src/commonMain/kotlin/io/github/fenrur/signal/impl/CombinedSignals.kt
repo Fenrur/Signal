@@ -11,6 +11,7 @@ class CombinedSignal2<A, B, R>(
     private val transform: (A, B) -> R
 ) : AbstractComputedSignal<R>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(sa, sb)
 
     init { initialize() }
@@ -30,6 +31,7 @@ class CombinedSignal3<A, B, C, R>(
     private val transform: (A, B, C) -> R
 ) : AbstractComputedSignal<R>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(sa, sb, sc)
 
     init { initialize() }
@@ -50,6 +52,7 @@ class CombinedSignal4<A, B, C, D, R>(
     private val transform: (A, B, C, D) -> R
 ) : AbstractComputedSignal<R>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(sa, sb, sc, sd)
 
     init { initialize() }
@@ -71,6 +74,7 @@ class CombinedSignal5<A, B, C, D, E, R>(
     private val transform: (A, B, C, D, E) -> R
 ) : AbstractComputedSignal<R>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(sa, sb, sc, sd, se)
 
     init { initialize() }
@@ -93,6 +97,7 @@ class CombinedSignal6<A, B, C, D, E, F, R>(
     private val transform: (A, B, C, D, E, F) -> R
 ) : AbstractComputedSignal<R>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(sa, sb, sc, sd, se, sf)
 
     init { initialize() }
@@ -106,6 +111,7 @@ class CombinedSignal6<A, B, C, D, E, F, R>(
  * A constant signal that never changes.
  */
 class ConstantSignal<R>(private val constant: R) : AbstractComputedSignal<R>() {
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = emptyList()
 
     override fun Calculation<R>.computeValue(): R = constant

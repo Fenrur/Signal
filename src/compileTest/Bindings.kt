@@ -14,3 +14,10 @@ fun bindingTypes() {
     bindableMutableSignalOf<String>().bindTo(strings)
     proxy.bindTo(mutableSignalOf<Any>(42))
 }
+
+fun adapterTypes(jdk: java.util.concurrent.Flow.Publisher<String>, rs: org.reactivestreams.Publisher<String>) {
+    io.github.fenrur.signal.impl.FlowSignal.withInitial<String>(jdk, null) // error NULL_FOR_NONNULL_TYPE
+    io.github.fenrur.signal.impl.ReactiveStreamsSignal.withInitial<String>(rs, null) // error NULL_FOR_NONNULL_TYPE
+    jdk.asJdkPublisher(initial = null) // error NULL_FOR_NONNULL_TYPE
+    rs.asSignal(initial = null) // error NULL_FOR_NONNULL_TYPE
+}

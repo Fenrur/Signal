@@ -23,7 +23,7 @@ jobs:
         include:
           - name: jvm
             os: ubuntu-latest
-            tasks: jvmTest jvmApiCheck checkBindingTypes
+            tasks: jvmTest jvmApiCheck checkBindingTypes checkSignalClient
           - name: js
             os: ubuntu-latest
             tasks: jsTest

@@ -81,8 +81,12 @@ object SignalGraph {
      */
     @JvmStatic
     fun endBatch() {
-        if (batchDepth.decrementAndFetch() == 0) {
-            flushEffects()
+        while (true) {
+            val depth = batchDepth.load()
+            check(depth > 0) { "endBatch called without a matching startBatch" }
+            if (!batchDepth.compareAndSet(depth, depth - 1)) continue
+            if (depth == 1) flushEffects()
+            return
         }
     }
 

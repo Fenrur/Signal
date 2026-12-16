@@ -6,11 +6,13 @@ import io.github.fenrur.signal.impl.*
 import org.reactivestreams.Publisher
 
 // =============================================================================
-// JDK FLOW INTEGRATION (Java 9+)
+// JDK FLOW INTEGRATION (Java 17+)
 // =============================================================================
 
 /**
- * Creates a [io.github.fenrur.signal.impl.FlowSignal] from a Java [java.util.concurrent.Flow.Publisher] (JDK 9+).
+ * Creates a [FlowSignal] from a Java [java.util.concurrent.Flow.Publisher].
+ * Subscribe to start the publisher. Immediate reads require a first item.
+ * Empty completion is retained as a [NoSuchElementException].
  *
  * @param request number of items to request from the publisher
  * @return a signal backed by the publisher
@@ -19,7 +21,7 @@ fun <T> java.util.concurrent.Flow.Publisher<T>.asJdkPublisher(request: Long = Lo
     FlowSignal.withoutInitial(this, request)
 
 /**
- * Creates a [FlowSignal] from a Java [java.util.concurrent.Flow.Publisher] (JDK 9+) with an initial value.
+ * Creates a [FlowSignal] from a Java [java.util.concurrent.Flow.Publisher] (JDK 17+) with an initial value.
  *
  * @param initial the initial value before the publisher emits
  * @param request number of items to request from the publisher
@@ -35,8 +37,8 @@ fun <T> java.util.concurrent.Flow.Publisher<T>.asJdkPublisher(initial: T, reques
 /**
  * Converts this [Signal] to a Reactive Streams [Publisher].
  *
- * The publisher will emit the current value immediately upon subscription,
- * and then emit new values whenever the signal changes.
+ * The first positive request samples the current value. Later changes with
+ * no outstanding demand are dropped. [SignalPublisher] bounds pending delivery.
  *
  * @return a Publisher that emits signal values
  */
@@ -44,6 +46,8 @@ fun <T> Signal<T>.asReactiveStreamsPublisher(): Publisher<T> = SignalPublisher(t
 
 /**
  * Creates a [ReactiveStreamsSignal] from a Reactive Streams [Publisher].
+ * Subscribe to start the publisher. Immediate reads require a first item.
+ * Empty completion is retained as a [NoSuchElementException].
  *
  * @param request number of items to request from the publisher
  * @return a signal backed by the publisher

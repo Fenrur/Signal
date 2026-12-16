@@ -6,6 +6,14 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 
 /**
+ * A bridge that samples independently can advance its own cursor before
+ * delivery. It needs every revision, including a return to the last value.
+ */
+internal interface RevisionListener<T> {
+    fun onRevision(snapshot: Snapshot<T>)
+}
+
+/**
  * Register before sampling the initial state. Each listener owns its delivery
  * cursor so a new subscription cannot acknowledge another listener's update.
  */
@@ -48,6 +56,11 @@ internal class ListenerList<T> {
         private val pending = AtomicReference<Snapshot<T>?>(null)
         private var delivered: Snapshot<T>? = null
 
+        // The JVM bridge implements both interfaces with the same T.
+        // On JS, a Kotlin class cannot implement a function interface.
+        @Suppress("UNCHECKED_CAST")
+        private val revisionListener = listener as? RevisionListener<T>
+
         fun cancel() {
             active.store(false)
             pending.store(null)
@@ -56,10 +69,15 @@ internal class ListenerList<T> {
         fun start(initial: Snapshot<T>?) {
             if (initial != null && active.load()) {
                 delivered = initial
-                listener(initial.result)
+                deliver(null, initial)
             }
             delivering.store(false)
             drain()
+        }
+
+        private fun deliver(last: Snapshot<T>?, next: Snapshot<T>) {
+            if (revisionListener != null) revisionListener.onRevision(next)
+            else if (last == null || last.result != next.result) listener(next.result)
         }
 
         fun offer(value: Snapshot<T>) {
@@ -81,9 +99,8 @@ internal class ListenerList<T> {
                         val last = delivered
                         if (last == null || next.version > last.version) {
                             delivered = next
-                            if (last != null && last.result == next.result) continue
                             // Subsequent failures are isolated from the other listeners.
-                            runCatching { listener(next.result) }
+                            runCatching { deliver(last, next) }
                         }
                     }
                 } finally {

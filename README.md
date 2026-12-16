@@ -57,7 +57,7 @@ count.value = 5
 - [Batching](#batching)
 - [Glitch-Free Semantics](#glitch-free-semantics)
 - [Integrations](#integrations)
-  - [Coroutines Flow](#kotlin-coroutines-flow) | [Reactive Streams](#reactive-streams-jvm-only) | [Java Flow](#java-flow-jdk-9-jvm-only)
+  - [Coroutines Flow](#kotlin-coroutines-flow) | [Reactive Streams](#reactive-streams-jvm-only) | [Java Flow](#java-flow-jvm-only)
 - [Thread Safety](#thread-safety)
 - [License](#license)
 
@@ -81,6 +81,8 @@ kotlin {
 ```
 
 ### JVM / Android only
+
+The JVM artifact requires **Java 17**. Set the Kotlin JVM target to 17 or higher, including in modules that inline `batch` or `filterIsInstance`. The library is built with a JDK 17 toolchain and JVM 17 bytecode.
 
 ```kotlin
 dependencies {
@@ -165,6 +167,8 @@ println(count.value) // 10
 ### BindableSignal
 
 A `BindableSignal<T>` is a read-only signal that acts as a proxy to another `Signal`. It allows you to dynamically switch the underlying signal at runtime while maintaining subscriptions.
+
+A successful `bindTo` makes the replacement's instance readable immediately, even when it compares equal to the old value. Projections see that instance too. Direct subscribers receive a callback only when the observable result changes. For example, if two rows compare equal by ID but have different labels, a subscriber to `proxy.map { it.label }` sees the new label.
 
 ```kotlin
 val bindable = bindableSignalOf<Int>()
@@ -254,7 +258,9 @@ if (!BindableSignal.wouldCreateCycle(a, c)) {
 
 A `BindableMutableSignal<T>` acts as a proxy to another `MutableSignal`. Read and write operations are forwarded to the bound source.
 
-Both proxy types validate a replacement and prepare any required subscription before switching. If setup fails, the old binding stays active and the caller retains ownership of the replacement. Cleanup failures after a successful switch are reported with the new binding already active. Closing tries every cleanup, then reports the first error with any additional failures attached.
+Writable proxies reject closed sources, both at construction and on replacement. Both proxy types validate a replacement and prepare any required subscription before switching. If setup fails, the old binding stays active and the caller retains ownership of the replacement. Cleanup failures after a successful switch are reported with the new binding already active. Closing tries every cleanup, then reports the first error with any additional failures attached.
+
+With ownership enabled, a source reclaimed during detachment stays open under its new binding. Once the proxy has started closing a source it rejects a concurrent attempt to reclaim it. Avoid sharing ownership between proxies.
 
 ```kotlin
 val bindable = bindableMutableSignalOf<Int>()
@@ -342,6 +348,8 @@ val sum = count.scan(0) { acc, value -> acc + value }
 val changes = count.pairwise() // Pair(oldValue, newValue)
 ```
 
+`flatten`, `flatMap` and `switchMap` keep the previous subscription until a new connection succeeds. A rejected switch reports a failure. The next read or invalidation retries the connection. When selectors form a cycle, the signal reports a failure and watches independent selectors for a change that breaks the cycle.
+
 `bimap` preserves the original representation when `update` leaves the projection equal. For example, a rejected `updateIf` on the integer view of `"001"` keeps `"001"`. Assigning `view.value = 1` explicitly runs the reverse conversion. A failed conversion throws to the writer immediately and reaches subscribers through the normal batch queue. A successful write can recover the view even if the source stays equal.
 
 `scan`, `runningReduce` and `pairwise` operate on observed state changes. For a sum seeded with zero and a source that changes from 1 to 2 to 3, an active subscriber sees 1, 3 and 6. With no observers or reads between writes, the next read returns 4. Subscribe before writing if each separate update must contribute. A batch or concurrent writes can coalesce updates.
@@ -373,7 +381,7 @@ check(strings.value == "initial")
 | `combine(a, b) { }` | Combine 2-6 signals |
 | `zip(a, b)` | Combine into Pair |
 | `zip(a, b, c)` | Combine into Triple |
-| `withLatestFrom(other) { }` | Combine with latest from other (only emits on source change) |
+| `withLatestFrom(other) { }` | Sample the latest secondary when the primary result changes |
 | `combineAll(...)` | Combine multiple signals into List |
 | `List<Signal<T>>.combineAll()` | Extension for list of signals |
 
@@ -393,7 +401,7 @@ val triple = zip(a, b, c) // Signal<Triple<Int, Int, Int>>
 val sampled = a.withLatestFrom(b) { x, y -> x + y }
 ```
 
-`withLatestFrom` samples both values for explicit reads, projections and new subscribers. Only changes to the primary signal trigger notifications. A secondary update alone leaves existing subscribers untouched. A subscription inside a batch sees the current sample immediately. A pending primary change samples the final inputs again when the batch ends.
+`withLatestFrom` samples both values for explicit reads, projections and new subscribers. Only a change in the primary's observable result triggers notifications. A secondary update alone, an equal-valued rebind or a primary round trip from 1 to 2 and back to 1 in one batch leaves existing subscribers untouched. A subscription inside a batch sees the current sample immediately. When the primary finishes at a different value, the notification samples both final inputs.
 
 ### Boolean
 
@@ -704,14 +712,24 @@ val publisher: Publisher<Int> = mutableSignalOf(0).asReactiveStreamsPublisher()
 val signal: Signal<Int> = publisher.asSignal(initial = 0)
 ```
 
-The first positive request receives the current state. Later changes without demand are dropped. Nulls and failures terminate the subscription. The publisher checks closure at subscription and on subsequent requests.
+The first positive request receives the current state, including changes visible before a batch ends or a StateFlow collector resumes. A signal still waiting for its first item keeps the credit until that item arrives. Later changes without demand are dropped. Nulls and failures terminate the subscription. The publisher checks closure at subscription and on subsequent requests.
 
-### Java Flow (JDK 9+, JVM only)
+Each subscription buffers up to 256 waiting values while a callback is busy. At capacity, a newer value with demand replaces the last waiting value. The first 255 keep their order and the replacement uses the reserved credit. This bounds retained references even with unlimited demand. Use a separate event log if every intermediate state must survive a slow consumer.
+
+Cancellation discards queued values. Invalid demand terminates with `IllegalArgumentException`. A throwing third-party unsubscribe cannot replace that error or escape from `request` or `cancel`.
+
+### Java Flow (JVM only)
 
 ```kotlin
 // JDK Flow.Publisher -> Signal
 val signal = jdkPublisher.asJdkPublisher(initial = 0)
 ```
+
+### Reading publisher-backed signals
+
+Both `asJdkPublisher` and Reactive Streams `asSignal` connect lazily. Supply `initial` for immediate reads or eager operators such as `map`. Without it, subscribe directly to start the publisher. Reading before its first item raises `IllegalStateException`. Completion preserves the last value, including an explicit initial value. Empty completion without an initial value delivers a terminal `NoSuchElementException` to current and future subscribers and throws the same error on read. No new upstream connection is made. As with other terminal errors, explicit `close()` releases observers.
+
+Use the typed factories `withInitial` and `withoutInitial`, or the extensions above. A nullable publisher can use `initial = null`. The legacy JVM constructors accepting `initial` and `hasInitial` are deprecated. They reject `null` with `hasInitial = true` because type erasure prevents checking whether that constructor call was nullable.
 
 ## Thread Safety
 
@@ -724,12 +742,24 @@ JVM listener lists and stream adapters use synchronization. No lock-free guarant
 Use JDK 17. Run the JVM tests, binary API check and Kotlin compilation checks together.
 
 ```sh
-./gradlew --dependency-verification strict jvmTest jvmApiCheck checkBindingTypes
+./gradlew --dependency-verification strict jvmTest jvmApiCheck checkBindingTypes checkSignalClient
 ```
 
-`checkBindingTypes` compiles [a Kotlin client](src/compileTest/Bindings.kt) against the JVM JAR and checks the expected diagnostics. Review any intended binary changes before updating [the JVM API baseline](api/signal.api) with `./gradlew jvmApiDump`. The [operator matrices](src/commonTest/kotlin/io/github/fenrur/signal/operators/ArithmeticContractMatrixTest.kt) and [Java client](src/jvmTest/java/io/github/fenrur/signal/operators/JavaInteropTest.java) check behavior and source compatibility.
+`checkBindingTypes` compiles [a Kotlin client](src/compileTest/Bindings.kt) against the JVM JAR and checks the expected diagnostics for mutable bindings and nullable adapter arguments. `checkSignalClient` verifies the [operator catalogue](OPERATORS.md) against the source files and runs its example and [a separately compiled JVM 17 consumer](src/compileTest/Client.kt). The client exercises inline functions, overload selection and nullable initial values. Review any intended binary changes before updating [the JVM API baseline](api/signal.api) with `./gradlew jvmApiDump`. The [operator matrices](src/commonTest/kotlin/io/github/fenrur/signal/operators/ArithmeticContractMatrixTest.kt) and [Java client](src/jvmTest/java/io/github/fenrur/signal/operators/JavaInteropTest.java) check behavior and source compatibility.
 
-The release workflow runs CI on the release commit before signing in memory. Dependency checksums live in `gradle/verification-metadata.xml`. After a dependency update, run `./gradlew --write-verification-metadata sha256 jvmTest jvmApiCheck checkBindingTypes kotlinNodeJsSetup kotlinYarnSetup dokkaGenerate` and the affected target tasks on their host platforms. Verify new checksums independently against the upstream artifacts, review the diff and rerun the tasks in strict mode. When upgrading Gradle, update the wrapper scripts, JAR and distribution checksum together.
+For new API, expose interfaces and factories from `io.github.fenrur.signal` and keep implementation types internal. Existing `impl` signatures remain in the binary baseline for compatibility. Migrate callers to factories before a future major release removes deprecated constructors. Keep graph primitives behind the public `batch` function. A direct, unmatched `SignalGraph.endBatch()` throws and leaves the next batch intact.
+
+### Releasing
+
+The release workflow runs CI on the release commit. Before reading signing credentials it checks that the release tag, Git reference and Maven version agree, accepting `4.0.0` or `v4.0.0` for version `4.0.0`. Set the project version in the release commit. The Gradle check uses the effective version, including any `VERSION` override. To test the check locally without signing or publishing, run
+
+```sh
+GITHUB_REF_NAME=v4.0.0 GITHUB_REF=refs/tags/v4.0.0 ./gradlew checkReleaseVersion
+```
+
+Before enabling releases, configure the GitHub environment `maven-central` to allow only release tags, protect creation and updates of those tags, and scope the Maven Central and signing secrets to that environment. Configure required reviewers there if appropriate. Environment rules and secrets are managed in repository settings.
+
+Signing runs in memory. Dependency checksums live in `gradle/verification-metadata.xml`. After a dependency update, run `./gradlew --write-verification-metadata sha256 jvmTest jvmApiCheck checkBindingTypes kotlinNodeJsSetup kotlinYarnSetup dokkaGenerate` and the affected target tasks on their host platforms. Verify new checksums independently against the upstream artifacts, review the diff and rerun the tasks in strict mode. When upgrading Gradle, update the wrapper scripts, JAR and distribution checksum together.
 
 Contributions are welcome! Please feel free to submit a [Pull Request](https://github.com/Fenrur/Signal/pulls).
 

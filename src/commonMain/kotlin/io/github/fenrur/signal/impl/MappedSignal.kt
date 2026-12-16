@@ -15,9 +15,27 @@ class MappedSignal<S, R>(
     private val transform: (S) -> R
 ) : AbstractComputedSignal<R>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 
-    init { initialize() }
+    // Appending a map to a freshly built chain need not revisit every
+    // prefix. This shortcut is valid only for a single versioned built-in
+    // root. Dynamic inputs, StateFlow and external implementations still pull.
+    private val root: DefaultMutableSignal<*>? = when (source) {
+        is DefaultMutableSignal<*> -> source
+        is MappedSignal<*, *> -> source.root
+        else -> null
+    }
+    private val builtAt = root?.version
+
+    init {
+        ReadPass.capture {
+            if (root != null && source is MappedSignal<*, *> && read(root).version == source.builtAt) {
+                reuseInitializedMap(source)
+            }
+            read(this@MappedSignal)
+        }.result.getOrThrow()
+    }
 
     override fun Calculation<R>.computeValue(): R = transform(read(source))
 

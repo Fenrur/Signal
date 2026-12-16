@@ -8,6 +8,10 @@ class DefaultBindableMutableSignal<T>(
     initial: MutableSignal<T>? = null,
     takeOwnership: Boolean = false
 ) : AbstractBindingSignal<T, MutableSignal<T>>(initial, takeOwnership), BindableMutableSignal<T> {
+    init {
+        check(initial?.isClosed != true) { "Cannot bind to a closed mutable signal" }
+    }
+
     override fun bindTo(newSignal: MutableSignal<T>) = replaceSource(newSignal)
 
     private fun writable(): MutableSignal<T>? {

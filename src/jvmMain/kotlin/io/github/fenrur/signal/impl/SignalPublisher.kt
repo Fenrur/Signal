@@ -8,7 +8,9 @@ import org.reactivestreams.Subscription
 
 /**
  * A hot [Publisher] of signal values. The first request receives the current
- * value. Later changes without outstanding demand are dropped.
+ * value. Later changes without outstanding demand are dropped. While a
+ * consumer is busy, up to 256 values wait in order. At capacity, only the
+ * last waiting slot is replaced by the newest value.
  *
  * A failure or null value terminates the subscription. [Signal] has no close
  * callback, so closure can be detected on subscription and subsequent requests.
@@ -31,7 +33,10 @@ private class SignalSubscription<T>(
     private val queue = ArrayDeque<T>()
     private var demand = 0L
     private var firstRequest = true
-    private var initial: T? = null
+    private var received = false
+    private var sampling = false
+    private var sampleInvalidated = false
+    private var cursor: Snapshot<T>? = null
     private var unsubscribe: UnSubscriber? = null
     private var draining = true // Defer all callbacks until onSubscribe returns.
     private var terminated = false
@@ -45,7 +50,10 @@ private class SignalSubscription<T>(
         if (signal.isClosed) return terminate(null)
 
         val remove = try {
-            signal.subscribe { result -> result.fold(::accept, ::terminate) }
+            signal.subscribe(object : (Result<T>) -> Unit, RevisionListener<T> {
+                override fun onRevision(snapshot: Snapshot<T>) = accept(snapshot)
+                override fun invoke(result: Result<T>) = accept(Snapshot(0, result))
+            })
         } catch (error: Throwable) {
             terminate(error)
             return
@@ -57,7 +65,7 @@ private class SignalSubscription<T>(
             terminated
         }
         if (detach) {
-            remove()
+            detach(remove)
         } else if (signal.isClosed) {
             terminate(null)
         }
@@ -69,30 +77,80 @@ private class SignalSubscription<T>(
         synchronized(lock) {
             if (terminated) return
             demand = if (n >= Long.MAX_VALUE - demand) Long.MAX_VALUE else demand + n
+            if (!firstRequest) return
             firstRequest = false
-            initial?.let { enqueue(it) }
-            initial = null
+            // A request from onSubscribe precedes registration. An adapter
+            // waiting for its first item also has nothing to sample yet.
+            if (!received) return
+            sampling = true
         }
-        drain()
+
+        // Reading can synchronously publish a StateFlow change. Never hold the
+        // subscription lock across user code or charge demand for that echo.
+        while (true) {
+            val current = try {
+                ReadPass.sample(signal)
+            } catch (error: Throwable) {
+                return terminate(error)
+            }
+            val retry = synchronized(lock) {
+                if (terminated) return
+                if (sampleInvalidated) {
+                    sampleInvalidated = false
+                    true
+                } else {
+                    sampling = false
+                    cursor = current
+                    current.result.getOrNull()?.let { enqueue(it) }
+                    false
+                }
+            }
+            if (retry) continue
+            if (current.result.getOrNull() == null) return terminate(current.result.exceptionOrNull() ?: nullElement())
+            drain()
+            return
+        }
     }
 
-    private fun accept(item: T) {
-        if (item == null) return terminate(NullPointerException("Reactive Streams forbids null elements"))
-        synchronized(lock) {
+    private fun nullElement() = NullPointerException("Reactive Streams forbids null elements")
+
+    private fun accept(snapshot: Snapshot<T>) {
+        val item = snapshot.result.getOrNull() ?: return terminate(snapshot.result.exceptionOrNull() ?: nullElement())
+        val previous = synchronized(lock) {
             if (terminated) return
-            if (firstRequest) {
-                initial = item
+            received = true
+            if (firstRequest) return
+            if (sampling) {
+                sampleInvalidated = true
                 return
             }
-            if (demand == 0L) return
+            val old = cursor
+            // Version zero also represents unversioned third-party callbacks.
+            if (old != null && snapshot.version > 0 && snapshot.version <= old.version) return
+            cursor = snapshot
+            old
+        }
+        // Signal serializes each subscription. Keep application equals outside the lock.
+        if (previous != null && previous.result == snapshot.result) return
+        synchronized(lock) {
+            if (terminated || demand == 0L) return
             enqueue(item)
         }
         drain()
     }
 
     private fun enqueue(item: T) {
-        if (demand != Long.MAX_VALUE) demand--
+        if (queue.size == MAX_PENDING) {
+            // This slot already holds one credit. Preserve the FIFO prefix.
+            queue.removeLast()
+        } else if (demand != Long.MAX_VALUE) demand--
         queue.addLast(item)
+    }
+
+    private fun detach(remove: UnSubscriber?) {
+        // A broken source must not prevent the terminal callback or make
+        // cancel/request throw. Ownership of the handle has already been cleared.
+        if (remove != null) runCatching { remove() }
     }
 
     private fun terminate(error: Throwable?) {
@@ -100,10 +158,10 @@ private class SignalSubscription<T>(
             if (terminated) return
             terminated = true
             failure = error
-            initial = null
+            cursor = null
             unsubscribe.also { unsubscribe = null }
         }
-        remove?.invoke()
+        detach(remove)
         drain()
     }
 
@@ -112,11 +170,11 @@ private class SignalSubscription<T>(
             if (terminated) return
             terminated = true
             downstream = null
-            initial = null
+            cursor = null
             queue.clear()
             unsubscribe.also { unsubscribe = null }
         }
-        remove?.invoke()
+        detach(remove)
     }
 
     private fun drain() {
@@ -142,7 +200,9 @@ private class SignalSubscription<T>(
             }
             if (next == null) {
                 val error = failure
-                if (error == null) subscriber.onComplete() else subscriber.onError(error)
+                runCatching {
+                    if (error == null) subscriber.onComplete() else subscriber.onError(error)
+                }
                 return
             }
             try {
@@ -153,5 +213,9 @@ private class SignalSubscription<T>(
                 return
             }
         }
+    }
+
+    private companion object {
+        const val MAX_PENDING = 256
     }
 }

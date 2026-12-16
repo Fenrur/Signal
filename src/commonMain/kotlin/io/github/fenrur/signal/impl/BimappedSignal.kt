@@ -9,6 +9,7 @@ class BimappedSignal<S, R>(
     private val forward: (S) -> R,
     private val reverse: (R) -> S
 ) : AbstractComputedSignal<R>(), MutableSignal<R> {
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 
     override fun Calculation<R>.computeValue(): R = forward(read(source))

@@ -776,32 +776,24 @@ class ConcurrencyAndGlitchFreeThreadingTest {
     fun `concurrent - scan accumulator consistency`() = repeat(5) {
         val source = mutableSignalOf(0)
         val scanned = source.scan(0) { acc, value -> acc + value }
-
-        val emissions = CopyOnWriteArrayList<Int>()
-        scanned.subscribe { it.onSuccess { v -> emissions.add(v) } }
-
-        val threads = 4
-        val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-        val updateCount = AtomicInt(0)
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(updates) {
-                        source.value = 1
-                        updateCount.incrementAndFetch()
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
+        val emissions = CopyOnWriteArrayList<Result<Int>>()
+        val stop = scanned.subscribe { emissions.add(it) }
+        try {
+            runConcurrently(4) {
+                repeat(100) { source.update { it + 1 } }
             }
+            assertEquals(400, source.value)
+            val values = emissions.map { it.getOrThrow() }
+            assertEquals(0, values.first())
+            // Concurrent writes may coalesce, but 400 must contribute.
+            assertTrue(values.last() in 400..80_200)
+            assertTrue(values.zipWithNext().all { (a, b) -> b > a })
+            source.value = 401
+            assertEquals(values.last() + 401, emissions.last().getOrThrow())
+        } finally {
+            stop()
+            scanned.close()
         }
-
-        assertTrue(doneLatch.await(10000))
-
-        // All emissions should be non-negative (no corruption)
-        assertTrue(emissions.all { it >= 0 })
     }
 
     @Test

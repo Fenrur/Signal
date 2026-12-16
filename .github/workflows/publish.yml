@@ -13,6 +13,9 @@ jobs:
 
   publish:
     needs: verify
+    environment: maven-central
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -21,6 +24,9 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
+
+      - name: Check release tag against the Maven version
+        run: ./gradlew --no-daemon --no-configuration-cache --no-build-cache --dependency-verification strict checkReleaseVersion
 
       - name: Sign and publish to Maven Central
         shell: bash

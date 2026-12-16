@@ -1,6 +1,7 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.BindingView
+import io.github.fenrur.signal.BindableMutableSignal
 import io.github.fenrur.signal.Signal
 import io.github.fenrur.signal.UnSubscriber
 import kotlin.concurrent.atomics.AtomicLong
@@ -22,6 +23,11 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
             connect(signal) { binding.load() === this }
         } else null
     }
+
+    // Access only under the revision guard. A pending retirement belongs to
+    // the displaced generation, even if the same source is installed again.
+    private val pending = mutableListOf<Binding>()
+    private val closing = mutableListOf<Binding>()
 
     // A null record denotes terminal closure. Each prepared connection is
     // active only while its own record is installed.
@@ -49,7 +55,7 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
 
     protected fun replaceSource(newSignal: S) {
         if (isClosed || currentSignal() === newSignal) return
-        checkAcyclic(newSignal)
+        validate(newSignal)
         newSignal.value
         while (true) {
             val old = binding.load() ?: return
@@ -67,7 +73,10 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
         }
     }
 
-    private fun checkAcyclic(signal: S) {
+    private fun validate(signal: S) {
+        if (this is BindableMutableSignal<*>) {
+            check(!signal.isClosed) { "Cannot bind to a closed mutable signal" }
+        }
         check(!dependsOn(signal, this)) { "Circular binding detected: binding would create a cycle" }
     }
 
@@ -77,10 +86,19 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
             while (binding.load() === old) {
                 val revision = bindingRevision.load()
                 if (revision % 2L != 0L) continue
-                checkAcyclic(checkNotNull(next.signal))
+                validate(checkNotNull(next.signal))
                 if (!bindingRevision.compareAndSet(revision, revision + 1)) continue
                 try {
-                    if (binding.compareAndSet(old, next)) return true
+                    if (takeOwnership) {
+                        check(closing.none { it.signal === next.signal }) { "Source is being closed" }
+                    }
+                    if (binding.compareAndSet(old, next)) {
+                        if (takeOwnership) {
+                            pending.removeAll { it.signal === next.signal }
+                            if (old.signal != null) pending.add(old)
+                        }
+                        return true
+                    }
                 } finally {
                     bindingRevision.store(revision + 2)
                 }
@@ -92,15 +110,37 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
         return false
     }
 
+    private inline fun <R> withRevision(block: () -> R): R {
+        while (true) {
+            val revision = bindingRevision.load()
+            if (revision % 2L != 0L || !bindingRevision.compareAndSet(revision, revision + 1)) continue
+            try {
+                return block()
+            } finally {
+                bindingRevision.store(revision + 2)
+            }
+        }
+    }
+
     private fun retire(old: Binding, notify: () -> Unit) {
-        val close = if (takeOwnership) old.signal?.let { it::close } else null
-        disposeAll(listOfNotNull(notify, old.disconnect, close))
+        disposeAll(listOfNotNull(notify, old.disconnect, {
+            // Detachment may have re-entered bindTo. Claim the close only if
+            // this generation still owns it, and run user code outside the guard.
+            if (takeOwnership && withRevision { pending.remove(old).also { if (it) closing.add(old) } }) {
+                try {
+                    old.signal?.close()
+                } finally {
+                    withRevision { closing.remove(old) }
+                }
+            }
+        }))
     }
 
     override fun close() {
         val old = binding.exchange(null) ?: return
         invalidateInputs()
         SignalGraph.incrementGlobalVersion()
-        retire(old) { super.close() }
+        val close = if (takeOwnership) old.signal?.let { it::close } else null
+        disposeAll(listOfNotNull({ super.close() }, old.disconnect, close))
     }
 }

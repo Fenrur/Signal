@@ -269,6 +269,7 @@ public final class io/github/fenrur/signal/impl/FlattenSignal : io/github/fenrur
 
 public final class io/github/fenrur/signal/impl/FlowSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/SourceSignalNode {
 	public static final field Companion Lio/github/fenrur/signal/impl/FlowSignal$Companion;
+	public synthetic fun <init> (Ljava/util/concurrent/Flow$Publisher;Lio/github/fenrur/signal/impl/Snapshot;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;ZJ)V
 	public synthetic fun <init> (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
@@ -325,6 +326,7 @@ public final class io/github/fenrur/signal/impl/PairwiseSignal : io/github/fenru
 
 public final class io/github/fenrur/signal/impl/ReactiveStreamsSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/SourceSignalNode {
 	public static final field Companion Lio/github/fenrur/signal/impl/ReactiveStreamsSignal$Companion;
+	public synthetic fun <init> (Lorg/reactivestreams/Publisher;Lio/github/fenrur/signal/impl/Snapshot;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lorg/reactivestreams/Publisher;Ljava/lang/Object;ZJ)V
 	public synthetic fun <init> (Lorg/reactivestreams/Publisher;Ljava/lang/Object;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V

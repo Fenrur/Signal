@@ -7,6 +7,7 @@ class PairwiseSignal<T>(
     private val source: Signal<T>
 ) : AbstractComputedSignal<Pair<T, T>>() {
 
+    internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 
     init {
