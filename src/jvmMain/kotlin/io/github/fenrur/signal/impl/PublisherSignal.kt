@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.Signal
 import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
@@ -18,7 +19,7 @@ internal class PublisherSignal<T>(
     hasInitial: Boolean,
     private val request: Long,
     private val connect: (Observer<T>) -> Unit
-) : Signal<T>, SourceSignalNode {
+) : Signal<T>, SourceSignalNode, CloseObservable {
 
     interface Observer<T> {
         fun onSubscribe(request: (Long) -> Unit, cancel: () -> Unit)
@@ -142,6 +143,8 @@ internal class PublisherSignal<T>(
         cancel?.invoke()
     }
 
+    override fun onClose(listener: () -> Unit): UnSubscriber = listeners.closeListeners.register(listener)
+
     override fun subscribe(listener: SubscribeListener<T>): UnSubscriber {
         if (isClosed) return {}
         // Register before requesting. A synchronous publisher may deliver
@@ -188,8 +191,5 @@ internal class PublisherSignal<T>(
         cancel?.invoke()
     }
 
-    fun describe(name: String): String {
-        val value = current?.result?.fold({ it.toString() }, { "error=$it" }) ?: "<no value>"
-        return "$name(value=$value, version=$version, isClosed=$isClosed)"
-    }
+    fun describe(name: String): String = "$name(version=$version, isClosed=$isClosed)"
 }

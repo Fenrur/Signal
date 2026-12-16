@@ -6,6 +6,47 @@ import io.github.fenrur.signal.operators.withLatestFrom
 import kotlin.test.*
 
 class WithLatestFromSignalTest {
+    @Test
+    fun mappedReadAndSubscriptionSampleTheCurrentSecondary() {
+        val input = DefaultMutableSignal(1)
+        val secondary = DefaultMutableSignal(10)
+        val sum = input.map { it % 2 }.withLatestFrom(secondary) { x, y -> x + y }
+        val early = mutableListOf<Int>()
+        sum.map { it }.subscribe { early.add(it.getOrThrow()) }
+        secondary.value = 20
+        val late = mutableListOf<Int>()
+        val mapped = sum.map { it }
+        mapped.subscribe { late.add(it.getOrThrow()) }
+        assertEquals(21, sum.value)
+        assertEquals(sum.value, mapped.value)
+        input.value = 3
+        assertEquals(listOf(11), early)
+        assertEquals(listOf(21), late)
+        input.value = 4
+        assertEquals(listOf(11, 20), early)
+        assertEquals(listOf(21, 20), late)
+    }
+
+    @Test
+    fun subscriptionMidBatchDoesNotFreezeTheSample() {
+        val a = DefaultMutableSignal(1)
+        val b = DefaultMutableSignal(10)
+        val sampled = a.withLatestFrom(b) { x, y -> x + y }
+        val early = mutableListOf<Int>()
+        val late = mutableListOf<Int>()
+        sampled.subscribe { early.add(it.getOrThrow()) }
+        batch {
+            a.value = 2
+            sampled.subscribe { late.add(it.getOrThrow()) }
+            b.value = 20
+            assertEquals(listOf(11), early)
+            assertEquals(listOf(12), late)
+        }
+        assertEquals(22, sampled.value)
+        assertEquals(listOf(11, 22), early)
+        assertEquals(listOf(12, 22), late)
+    }
+
 
     @Test
     fun `a return to the original sample only notifies the late subscriber`() {
@@ -268,12 +309,13 @@ class WithLatestFromSignalTest {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal(10)
         val other = DefaultMutableSignal(100)
         val combined = source.withLatestFrom(other) { a, b -> a + b }
 
-        assertTrue(combined.toString().contains("110"))
+        assertFalse(combined.toString().contains("110"))
+        assertTrue(combined.toString().contains("isClosed=false"))
         assertTrue(combined.toString().contains("WithLatestFromSignal"))
     }
 }

@@ -1,0 +1,22 @@
+name: Prepare Signal build
+description: Check the revision and set up JDK 17 and the Gradle wrapper.
+runs:
+  using: composite
+  steps:
+    - name: Check revision and dependency metadata
+      shell: bash
+      run: |
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        test -s gradle/verification-metadata.xml
+
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '17'
+        distribution: temurin
+        verify-signature: true
+
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        validate-wrappers: true
+        cache-provider: basic
+        cache-disabled: ${{ github.event_name == 'release' }}

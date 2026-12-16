@@ -14,6 +14,9 @@ import kotlin.jvm.JvmName
  *
  * Reading applies [forward] to the source value, writing applies [reverse] before
  * setting the source. This allows creating a "lens" into a signal with a different type.
+ * An update that leaves the projection equal preserves the original representation.
+ * Direct assignment always runs [reverse]. A rejected write fails the observed
+ * projection until its source changes or a valid write succeeds.
  *
  * Example:
  * ```kotlin

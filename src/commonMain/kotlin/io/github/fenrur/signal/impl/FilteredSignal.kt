@@ -22,5 +22,5 @@ class FilteredSignal<T>(
         return if (!hasPreviousValue || predicate(current)) current else previousValue
     }
 
-    override fun toString(): String = "FilteredSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "FilteredSignal(isClosed=$isClosed)"
 }

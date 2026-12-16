@@ -1,34 +1,59 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.Signal
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 
 /**
- * Only a change to [source] can trigger an emission. An explicit [value] read
- * samples both current values without advancing the notification cache.
+ * Subscribe to the primary alone, but validate both inputs for every read.
+ * In particular, a subscription made partway through a batch must not consume
+ * the pending primary change or freeze its sample of the secondary.
  */
 class WithLatestFromSignal<A, B, R>(
     private val source: Signal<A>,
     private val other: Signal<B>,
     private val combiner: (A, B) -> R
 ) : AbstractComputedSignal<R>() {
-
     override val sources: List<Signal<*>> = listOf(source)
-    // A sampled input must participate in cycle detection even though it never triggers updates.
     internal override val dependencies: List<Signal<*>> = listOf(source, other)
+    private val lastTrigger = AtomicReference<Input?>(null)
 
-    init {
-        initialize()
+    // Upstream invalidation can be speculative (e.g. a map to parity).
+    // Only propagate to observers and descendants after the primary changes.
+    private val trigger = object : EffectNode {
+        private val pending = AtomicBoolean(false)
+        override fun markPending() = pending.compareAndSet(false, true)
+
+        override fun execute() {
+            pending.store(false)
+            if (!hasDemand || isClosed) return
+            val current = Input(source, ReadPass.sample(source))
+            val previous = lastTrigger.exchange(current)
+            if (previous == null || !previous.matches(current)) notifyDependents()
+        }
     }
 
-    override fun Calculation<R>.computeValue(): R = combiner(read(source), sample(other))
+    init { initialize() }
 
-    override val value: R
-        get() = ReadPass.capture {
-            combiner(read(source).result.getOrThrow(), read(other).result.getOrThrow())
+    internal override fun inputs(pass: ReadPass): List<Signal<*>> {
+        if (hasDemand && lastTrigger.load() == null) {
+            lastTrigger.compareAndSet(null, Input(source, pass.read(source)))
         }
+        return dependencies
+    }
 
-    override val perListenerEquality: Boolean get() = true
-    override fun initialValue(result: Result<R>): Result<R> = runCatching { value }
+    override fun reconcile() {
+        super.reconcile()
+        if (!hasDemand) lastTrigger.store(null)
+    }
 
-    override fun toString(): String = "WithLatestFromSignal(value=$value, isClosed=$isClosed)"
+    override fun markDirty() {
+        if (hasDemand && !isClosed) SignalGraph.scheduleEffect(trigger)
+    }
+
+    private fun notifyDependents() = super.markDirty()
+
+    override fun Calculation<R>.computeValue(): R = combiner(read(source), read(other))
+
+    override fun toString(): String = "WithLatestFromSignal(isClosed=$isClosed)"
 }

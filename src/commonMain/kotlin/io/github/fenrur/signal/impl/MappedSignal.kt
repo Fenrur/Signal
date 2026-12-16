@@ -21,5 +21,5 @@ class MappedSignal<S, R>(
 
     override fun Calculation<R>.computeValue(): R = transform(read(source))
 
-    override fun toString(): String = "MappedSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "MappedSignal(isClosed=$isClosed)"
 }

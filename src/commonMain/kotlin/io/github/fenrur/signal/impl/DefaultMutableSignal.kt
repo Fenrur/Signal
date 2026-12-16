@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
@@ -7,7 +8,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 
 /** Publishes a new immutable value/version pair with a single successful CAS. */
-class DefaultMutableSignal<T>(initial: T) : MutableSignal<T>, SourceSignalNode {
+class DefaultMutableSignal<T>(initial: T) : MutableSignal<T>, SourceSignalNode, CloseObservable {
     private val state = AtomicReference(Snapshot(0L, Result.success(initial)))
     private val listeners = ListenerList<T>()
     private val closed = AtomicBoolean(false)
@@ -53,6 +54,8 @@ class DefaultMutableSignal<T>(initial: T) : MutableSignal<T>, SourceSignalNode {
         }
     }
 
+    override fun onClose(listener: () -> Unit): UnSubscriber = listeners.closeListeners.register(listener)
+
     override fun subscribe(listener: SubscribeListener<T>): UnSubscriber {
         if (isClosed) return {}
         val cancel = listeners.subscribe(listener) { if (isClosed) null else snapshot() }
@@ -77,5 +80,5 @@ class DefaultMutableSignal<T>(initial: T) : MutableSignal<T>, SourceSignalNode {
         }
     }
 
-    override fun toString(): String = "DefaultMutableSignal(value=$value, version=$version, isClosed=$isClosed)"
+    override fun toString(): String = "DefaultMutableSignal(isClosed=$isClosed)"
 }

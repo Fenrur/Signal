@@ -48,17 +48,23 @@ class DefaultBindableMutableSignalTest : AbstractMutableSignalTest() {
             signal.bindTo(mutableSource)
         }
 
-        override fun isBound(signal: BindableMutableSignal<Int>): Boolean =
-            signal.isBound()
-
-        override fun currentSignal(signal: BindableMutableSignal<Int>): Signal<Int>? =
-            signal.currentSignal()
-
         override fun wouldCreateCycle(signal: BindableMutableSignal<Int>, target: Signal<Int>): Boolean =
             BindableSignal.wouldCreateCycle(signal, target)
     }
 
     // ==================== DefaultBindableMutableSignal-specific tests ====================
+
+    @Test
+    fun `binding a matching writable source preserves its type`() {
+        val proxy: BindableMutableSignal<Any> = DefaultBindableMutableSignal()
+        val source = DefaultMutableSignal<Any>("initial")
+        proxy.bindTo(source)
+        val current: MutableSignal<Any>? = proxy.currentSignal()
+        assertSame(source, current)
+        proxy.value = 42
+        assertEquals(42, source.value)
+        assertEquals("DefaultBindableMutableSignal(isBound=true, isClosed=false)", proxy.toString())
+    }
 
     @Test
     fun `setting value updates the bound source`() {

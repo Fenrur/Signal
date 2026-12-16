@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.Signal
 import org.reactivestreams.Publisher
 import org.reactivestreams.Subscriber
@@ -12,7 +13,7 @@ import org.reactivestreams.Subscription
  */
 class ReactiveStreamsSignal<T> private constructor(
     private val delegate: PublisherSignal<T>
-) : Signal<T> by delegate, SourceSignalNode by delegate {
+) : Signal<T> by delegate, SourceSignalNode by delegate, CloseObservable by delegate {
 
     constructor(
         publisher: Publisher<T>,

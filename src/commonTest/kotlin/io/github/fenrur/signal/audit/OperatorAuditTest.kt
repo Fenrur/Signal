@@ -1,6 +1,7 @@
 package io.github.fenrur.signal.audit
 
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.batch
 import io.github.fenrur.signal.impl.DirtyMarkable
 import io.github.fenrur.signal.impl.SourceSignalNode
 import io.github.fenrur.signal.mutableSignalOf
@@ -12,6 +13,72 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class OperatorAuditTest {
+    @Test
+    fun rejectedConditionalUpdatePreservesRawRepresentation() {
+        val raw = mutableSignalOf("001")
+        val view = raw.bimap({ it.toInt() }, { it.toString() })
+        val events = mutableListOf<String>()
+        raw.subscribe { events.add(it.getOrThrow()) }
+        view.updateIf({ false }, { 42 })
+        view.update { it }
+        assertEquals(listOf("001"), events)
+        view.value = 1
+        assertEquals(listOf("001", "1"), events)
+    }
+
+    @Test
+    fun rejectedWritesRespectBatchesAndRecoverEvenAtTheSameValue() {
+        val source = mutableSignalOf(1)
+        val view = source.bimap({ it.toString() }, { it.toInt() })
+        val other = mutableSignalOf(1)
+        val direct = mutableListOf<Pair<String?, Int>>()
+        val child = mutableListOf<Int?>()
+        view.subscribe { direct.add(it.getOrNull() to other.value) }
+        view.map { it.toInt() }.subscribe { child.add(it.getOrNull()) }
+        batch {
+            other.value = 2
+            assertFailsWith<NumberFormatException> { view.value = "bad" }
+            assertEquals(1, direct.size)
+            other.value = 3
+        }
+        assertEquals(1, source.value)
+        assertEquals(listOf("1" to 1, null to 3), direct)
+        view.value = "1"
+        assertEquals(listOf(1, null, 1), child)
+        batch {
+            assertFailsWith<NumberFormatException> { view.value = "bad" }
+            view.value = "4"
+        }
+        assertEquals(listOf(1, null, 1, 4), child)
+        assertEquals(listOf("1" to 1, null to 3, "1" to 3, "4" to 3), direct)
+    }
+
+    @Test
+    fun lastWriteOfBatchDeterminesTheResultEvenWithoutAnInterveningRead() {
+        val source = mutableSignalOf(0)
+        val view = source.bimap({ it.toString() }, { it.toInt() })
+        val events = mutableListOf<String?>()
+        view.subscribe { events.add(it.getOrNull()) }
+        batch {
+            view.value = "1"
+            assertFailsWith<NumberFormatException> { view.value = "bad" }
+        }
+        assertEquals(1, source.value)
+        assertEquals(listOf("0", null), events)
+        source.value = 2
+        assertEquals(listOf("0", null, "2"), events)
+    }
+
+    @Test
+    fun rejectedWriteDoesNotRequireAPreviousRead() {
+        val source = mutableSignalOf(0)
+        val view = source.bimap({ it.toString() }, { it.toInt() })
+        assertFailsWith<NumberFormatException> { view.value = "bad" }
+        assertFailsWith<NumberFormatException> { view.value }
+        view.value = "0"
+        assertEquals("0", view.value)
+    }
+
     @Test
     fun filterNotNullRejectsInitialNull() {
         assertFailsWith<IllegalStateException> { mutableSignalOf<String?>(null).filterNotNull() }

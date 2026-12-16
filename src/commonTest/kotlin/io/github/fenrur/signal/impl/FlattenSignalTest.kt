@@ -197,13 +197,14 @@ class FlattenSignalTest : AbstractSignalTest<Signal<Int>>() {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val inner = DefaultMutableSignal(42)
         val outer =
             DefaultMutableSignal(inner as Signal<Int>)
         val flattened = FlattenSignal(outer)
 
-        assertTrue(flattened.toString().contains("42"))
+        assertFalse(flattened.toString().contains("42"))
+        assertTrue(flattened.toString().contains("isClosed=false"))
         assertTrue(flattened.toString().contains("FlattenSignal"))
     }
 }

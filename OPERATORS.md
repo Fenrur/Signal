@@ -115,7 +115,7 @@ The object array and the eight primitive arrays have dedicated overloads. Use `c
 
 | Family | Signatures | Tests |
 |---|---:|---:|
-| [`Signal`](src/commonMain/kotlin/io/github/fenrur/signal/operators/SignalExtensions.kt) | 20 | [34](src/commonTest/kotlin/io/github/fenrur/signal/operators/SignalExtensionsTest.kt) |
+| [`Signal`](src/commonMain/kotlin/io/github/fenrur/signal/operators/SignalExtensions.kt) | 21 | [34](src/commonTest/kotlin/io/github/fenrur/signal/operators/SignalExtensionsTest.kt) |
 | [`MutableSignal`](src/commonMain/kotlin/io/github/fenrur/signal/operators/MutableSignalExtensions.kt) | 3 | [12](src/commonTest/kotlin/io/github/fenrur/signal/operators/MutableSignalExtensionsTest.kt) |
 | [`T?`](src/commonMain/kotlin/io/github/fenrur/signal/operators/NullableExtensions.kt) | 8 | [8](src/commonTest/kotlin/io/github/fenrur/signal/operators/NullableExtensionsTest.kt) |
 | [`Combinations`](src/commonMain/kotlin/io/github/fenrur/signal/operators/CombinationExtensions.kt) | 13 | [17](src/commonTest/kotlin/io/github/fenrur/signal/operators/CombinationExtensionsTest.kt) |
@@ -143,6 +143,6 @@ The Kotlin extensions use the same imports as above. Java callers can use `Signa
 | [`URI`](src/jvmMain/kotlin/io/github/fenrur/signal/operators/URIExtensions.kt) | 15 | [2](src/jvmTest/kotlin/io/github/fenrur/signal/operators/URIExtensionsTest.kt) |
 | [`Path`](src/jvmMain/kotlin/io/github/fenrur/signal/operators/PathExtensions.kt) | 15 | [2](src/jvmTest/kotlin/io/github/fenrur/signal/operators/PathExtensionsTest.kt) |
 
-On `Signal<Optional<T>>`, `isPresent` and `isAbsent` inspect the optional contents. `BigDecimal` division uses the dividend scale and `HALF_EVEN` rounding by default. Call `divide` to choose a scale and rounding mode. `ZonedDateTime` comparisons use the instant. `Path` and `URI` operators work on the supplied values without reading the filesystem or accessing the network.
+On `Signal<Optional<T>>`, `isPresent` and `isAbsent` inspect the optional contents. `BigDecimal` division uses the dividend scale and `HALF_EVEN` rounding by default. Call `divide` to choose a scale and rounding mode. For `ZonedDateTime`, `gt` and `lt` compare instants. The generic `eq` and `neq` compare the whole value, including its zone. For the same instant in two different zones, `gt`, `lt` and `eq` all return false. Compare the projected instants for timeline equality. `Path` and `URI` operators work on the supplied values without reading the filesystem or accessing the network.
 
 Each signature count includes overloads and mutable operations. The tests column counts test methods in the linked file. To run the operator suites on the JVM, use `./gradlew jvmTest --tests '*operators.*'` with JDK 17.

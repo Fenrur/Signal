@@ -189,6 +189,31 @@ class ConcurrencyAuditTest {
     }
 
     @Test
+    fun subscriptionDuringFailedActionObservesFailureAndRecovery() {
+        val gate = Gate()
+        val x = mutableSignalOf(0)
+        val signal = x.onEach {
+            if (it == 1) {
+                gate.pause()
+                error("failed action")
+            }
+        }
+        x.value = 1
+        val direct = CopyOnWriteArrayList<Int?>()
+        val downstream = CopyOnWriteArrayList<Int?>()
+        gate.interleave({
+            assertEquals("failed action", runCatching { signal.value }.exceptionOrNull()?.message)
+        }) {
+            signal.subscribe { direct.add(it.getOrNull()) }
+            signal.map { it + 1 }.subscribe { downstream.add(it.getOrNull()) }
+        }
+        assertTrue(runCatching { signal.value }.isFailure)
+        x.value = 2
+        assertEquals(listOf(1, null, 2), direct.toList())
+        assertEquals(listOf(2, null, 3), downstream.toList())
+    }
+
+    @Test
     fun atomicCounterControl() {
         val x = mutableSignalOf(0)
         val start = TestCountDownLatch(1)

@@ -1,6 +1,6 @@
 package io.github.fenrur.signal.impl
 
-import io.github.fenrur.signal.BindableSignal
+import io.github.fenrur.signal.BindingView
 import io.github.fenrur.signal.Signal
 
 /** Walk both proxy edges and computed dependencies. Shared diamond nodes are legal. */
@@ -13,7 +13,7 @@ internal fun dependsOn(root: Signal<*>, target: Signal<*>): Boolean {
         if (node === target) return true
         if (!visited.add(SignalKey(node))) continue
         when (node) {
-            is BindableSignal<*> -> node.currentSignal()?.let { pending.addLast(it) }
+            is BindingView<*> -> node.currentSignal()?.let { pending.addLast(it) }
             is AbstractComputedSignal<*> -> pending.addAll(node.dependencies)
         }
     }

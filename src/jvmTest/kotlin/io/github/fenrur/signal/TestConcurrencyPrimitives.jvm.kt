@@ -13,12 +13,17 @@ actual class TestCountDownLatch actual constructor(count: Int) {
 actual fun testSleep(ms: Long) = Thread.sleep(ms)
 
 actual fun testThread(start: Boolean, block: () -> Unit): TestThread {
-    val t = Thread(block)
+    val t = Thread(block).apply { isDaemon = true }
     if (start) t.start()
     return TestThread(t)
 }
 
 actual class TestThread(private val delegate: Thread) {
     actual fun start() = delegate.start()
-    actual fun join(timeoutMs: Long) = delegate.join(timeoutMs)
+
+    actual fun join(timeoutMs: Long) {
+        require(timeoutMs > 0)
+        delegate.join(timeoutMs)
+        check(!delegate.isAlive) { "${delegate.name} did not finish in ${timeoutMs}ms" }
+    }
 }

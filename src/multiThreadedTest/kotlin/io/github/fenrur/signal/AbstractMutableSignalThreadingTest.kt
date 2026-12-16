@@ -1,7 +1,6 @@
 package io.github.fenrur.signal
 
 import io.github.fenrur.signal.impl.CopyOnWriteArrayList
-import kotlin.concurrent.atomics.*
 import kotlin.test.*
 
 /**
@@ -16,133 +15,44 @@ abstract class AbstractMutableSignalThreadingTest : AbstractSignalThreadingTest<
     @Test
     open fun `update is atomic under contention`() {
         val signal = createSignal(0)
-        val latch = TestCountDownLatch(100)
-
-        repeat(100) {
-            testThread {
-                repeat(100) {
-                    signal.update { it + 1 }
-                }
-                latch.countDown()
-            }
+        runConcurrently(100) {
+            repeat(100) { signal.update { it + 1 } }
         }
-
-        assertTrue(latch.await(10000))
-        assertEquals(10000, signal.value)
+        assertEquals(10_000, signal.value)
     }
 
     @Test
     fun `concurrent writes are safe`() {
         val signal = createSignal(0)
-        val latch = TestCountDownLatch(100)
-        val errors = AtomicInt(0)
-
-        repeat(100) { i ->
-            testThread {
-                try {
-                    signal.value = i
-                } catch (_: Exception) {
-                    errors.incrementAndFetch()
-                } finally {
-                    latch.countDown()
-                }
-            }
-        }
-
-        assertTrue(latch.await(5000))
-        assertEquals(0, errors.load())
+        runConcurrently(100, timeoutMs = 5_000) { signal.value = it }
     }
 
     @Test
     fun `concurrent reads and writes are safe`() {
         val signal = createSignal(0)
-        val latch = TestCountDownLatch(40)
-        val errors = AtomicInt(0)
-
-        // Writers
-        repeat(20) { i ->
-            testThread {
-                try {
-                    repeat(10) {
-                        signal.value = i * 10 + it
-                    }
-                } catch (_: Exception) {
-                    errors.incrementAndFetch()
-                } finally {
-                    latch.countDown()
-                }
+        runConcurrently(40, timeoutMs = 30_000) { worker ->
+            if (worker < 20) {
+                repeat(10) { signal.value = worker * 10 + it }
+            } else {
+                repeat(50) { assertTrue(signal.value in 0..199) }
             }
         }
-
-        // Readers
-        repeat(20) {
-            testThread {
-                try {
-                    repeat(50) {
-                        signal.value
-                    }
-                } catch (_: Exception) {
-                    errors.incrementAndFetch()
-                } finally {
-                    latch.countDown()
-                }
-            }
-        }
-
-        assertTrue(latch.await(30000))
-        assertEquals(0, errors.load())
     }
 
     @Test
     fun `concurrent subscribe unsubscribe and write are safe`() {
         val signal = createSignal(0)
-        val latch = TestCountDownLatch(30)
-        val errors = AtomicInt(0)
-
-        // Subscribers
-        repeat(10) {
-            testThread {
-                try {
-                    val unsub = signal.subscribe { }
+        runConcurrently(30, timeoutMs = 30_000) { worker ->
+            when (worker % 3) {
+                0 -> {
+                    val unsubscribe = signal.subscribe { }
                     testSleep(1)
-                    unsub()
-                } catch (_: Exception) {
-                    errors.incrementAndFetch()
-                } finally {
-                    latch.countDown()
+                    unsubscribe()
                 }
+                1 -> signal.value = worker / 3
+                else -> signal.update { it + 1 }
             }
         }
-
-        // Writers
-        repeat(10) { i ->
-            testThread {
-                try {
-                    signal.value = i
-                } catch (_: Exception) {
-                    errors.incrementAndFetch()
-                } finally {
-                    latch.countDown()
-                }
-            }
-        }
-
-        // Updaters
-        repeat(10) {
-            testThread {
-                try {
-                    signal.update { it + 1 }
-                } catch (_: Exception) {
-                    errors.incrementAndFetch()
-                } finally {
-                    latch.countDown()
-                }
-            }
-        }
-
-        assertTrue(latch.await(30000))
-        // Allow small number of errors in highly concurrent scenarios
-        assertTrue(errors.load() <= 5)
     }
 
     @Test

@@ -132,11 +132,12 @@ class FilteredSignalTest : AbstractSignalTest<Signal<Int>>() {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal(10)
         val filtered = FilteredSignal(source) { it > 5 }
 
-        assertTrue(filtered.toString().contains("10"))
+        assertFalse(filtered.toString().contains("10"))
+        assertTrue(filtered.toString().contains("isClosed=false"))
         assertTrue(filtered.toString().contains("FilteredSignal"))
     }
 

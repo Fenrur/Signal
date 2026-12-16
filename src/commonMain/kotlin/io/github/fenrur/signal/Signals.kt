@@ -4,10 +4,12 @@ package io.github.fenrur.signal
 
 import io.github.fenrur.signal.impl.*
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
 import kotlin.jvm.JvmName
 
@@ -99,34 +101,46 @@ fun <T> bindableMutableSignalOf(
 /**
  * Converts this [io.github.fenrur.signal.Signal] to a Kotlin [Flow].
  *
- * The flow will emit the current value immediately upon collection,
- * and then emit new values whenever the signal changes.
+ * Collect the current state and later changes. A slow collector drops the oldest
+ * buffered values first. A failed result terminates the flow with its cause.
+ * Closing a built-in signal completes the stream after buffered values drain.
  *
  * @return a Flow that emits signal values
  */
-fun <T> Signal<T>.asFlow(): Flow<T> = callbackFlow {
-    val unsubscribe = subscribe { result ->
-        result.fold(
-            onSuccess = { value -> trySend(value) },
-            onFailure = { error -> close(error) }
-        )
-    }
-    awaitClose { unsubscribe() }
-}
+fun <T> Signal<T>.asFlow(): Flow<T> = stateUpdates { it.getOrThrow() }
 
 /**
  * Converts this [io.github.fenrur.signal.Signal] to a Kotlin [Flow] that emits [Result] values.
  *
- * This allows handling both values and errors in the flow.
+ * Both failures and recoveries are states. On overflow, older results
+ * (including failures) can be replaced, preserving the newest result.
  *
  * @return a Flow that emits Result values
  */
-fun <T> Signal<T>.asResultFlow(): Flow<Result<T>> = callbackFlow {
+fun <T> Signal<T>.asResultFlow(): Flow<Result<T>> = stateUpdates { it }
+
+private const val FLOW_BUFFER_SIZE = 64
+
+private fun <T, R> Signal<T>.stateUpdates(convert: (Result<T>) -> R): Flow<R> = callbackFlow {
     val unsubscribe = subscribe { result ->
-        trySend(result)
+        val value = try {
+            convert(result)
+        } catch (error: Throwable) {
+            close(error)
+            return@subscribe
+        }
+        val sent = trySend(value)
+        if (sent.isFailure && !sent.isClosed) close(IllegalStateException("Signal flow buffer overflow"))
     }
-    awaitClose { unsubscribe() }
-}
+    var unregister: UnSubscriber? = null
+    try {
+        unregister = (this@stateUpdates as? CloseObservable)?.onClose { close() }
+        if (this@stateUpdates.isClosed) close()
+        awaitClose()
+    } finally {
+        disposeAll(listOfNotNull(unregister, unsubscribe))
+    }
+}.buffer(FLOW_BUFFER_SIZE, BufferOverflow.DROP_OLDEST)
 
 /**
  * Creates a [io.github.fenrur.signal.impl.StateFlowSignal] from a Kotlin [StateFlow].

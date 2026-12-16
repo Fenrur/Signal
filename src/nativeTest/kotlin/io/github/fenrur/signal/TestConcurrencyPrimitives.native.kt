@@ -29,35 +29,19 @@ actual fun testSleep(ms: Long) {
 
 @OptIn(DelicateCoroutinesApi::class)
 actual fun testThread(start: Boolean, block: () -> Unit): TestThread {
-    val startGate = if (start) null else AtomicBoolean(false)
-    val done = AtomicBoolean(false)
-    val job = GlobalScope.launch(Dispatchers.Default, start = CoroutineStart.DEFAULT) {
-        if (startGate != null) {
-            // Wait for start() to be called
-            while (!startGate.load()) {
-                yield()
-            }
-        }
-        block()
-        done.store(true)
-    }
-    return TestThread(job, done, startGate)
+    val mode = if (start) CoroutineStart.DEFAULT else CoroutineStart.LAZY
+    return TestThread(GlobalScope.launch(Dispatchers.Default, start = mode) { block() })
 }
 
-actual class TestThread(
-    private val job: Job,
-    private val done: AtomicBoolean,
-    private val startGate: AtomicBoolean?
-) {
+actual class TestThread(private val job: Job) {
     actual fun start() {
-        startGate?.store(true)
+        check(job.start()) { "Worker has already started" }
     }
 
     actual fun join(timeoutMs: Long) {
         runBlocking {
-            withTimeout(timeoutMs) {
-                job.join()
-            }
+            withTimeout(timeoutMs) { job.join() }
         }
+        check(!job.isCancelled) { "Worker did not complete successfully" }
     }
 }

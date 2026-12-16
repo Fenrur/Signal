@@ -10,6 +10,7 @@ import kotlin.concurrent.atomics.AtomicReference
  * cursor so a new subscription cannot acknowledge another listener's update.
  */
 internal class ListenerList<T> {
+    val closeListeners = CloseListeners()
     private val entries = CopyOnWriteArrayList<Entry<T>>()
     val isEmpty: Boolean get() = entries.isEmpty()
 
@@ -36,6 +37,7 @@ internal class ListenerList<T> {
     fun clear() {
         for (entry in entries) entry.cancel()
         entries.clear()
+        closeListeners.finish()
     }
 
     private class Entry<T>(val listener: SubscribeListener<T>) {

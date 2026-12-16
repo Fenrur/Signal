@@ -32,12 +32,6 @@ class DefaultBindableSignalTest : AbstractSignalTest<Signal<Int>>() {
             signal.bindTo(source)
         }
 
-        override fun isBound(signal: BindableSignal<Int>): Boolean =
-            signal.isBound()
-
-        override fun currentSignal(signal: BindableSignal<Int>): Signal<Int>? =
-            signal.currentSignal()
-
         override fun wouldCreateCycle(signal: BindableSignal<Int>, target: Signal<Int>): Boolean =
             BindableSignal.wouldCreateCycle(signal, target)
     }
@@ -64,17 +58,19 @@ class DefaultBindableSignalTest : AbstractSignalTest<Signal<Int>>() {
     }
 
     @Test
-    fun `toString shows value and state`() {
-        val signal = DefaultBindableSignal(
-            signalOf(42)
-        )
-        assertTrue(signal.toString().contains("42"))
-        assertTrue(signal.toString().contains("DefaultBindableSignal"))
+    fun `read only binding accepts a narrower source`() {
+        val proxy: BindableSignal<Any> = DefaultBindableSignal()
+        proxy.bindTo(signalOf("initial"))
+        assertEquals("initial", proxy.value)
+        proxy.bindTo(mutableSignalOf(2))
+        assertEquals(2, proxy.value)
     }
 
     @Test
-    fun `toString shows not bound when unbound`() {
-        val signal = DefaultBindableSignal<Int>()
-        assertTrue(signal.toString().contains("<not bound>"))
+    fun `toString shows binding state only`() {
+        val proxy = DefaultBindableSignal<Int>()
+        assertEquals("DefaultBindableSignal(isBound=false, isClosed=false)", proxy.toString())
+        proxy.bindTo(signalOf(42))
+        assertEquals("DefaultBindableSignal(isBound=true, isClosed=false)", proxy.toString())
     }
 }

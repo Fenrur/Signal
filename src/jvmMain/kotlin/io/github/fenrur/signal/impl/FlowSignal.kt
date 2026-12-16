@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.Signal
 import java.util.concurrent.Flow
 
@@ -10,7 +11,7 @@ import java.util.concurrent.Flow
  */
 class FlowSignal<T> private constructor(
     private val delegate: PublisherSignal<T>
-) : Signal<T> by delegate, SourceSignalNode by delegate {
+) : Signal<T> by delegate, SourceSignalNode by delegate, CloseObservable by delegate {
 
     constructor(
         publisher: Flow.Publisher<T>,

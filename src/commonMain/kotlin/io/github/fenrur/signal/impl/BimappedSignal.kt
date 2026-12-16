@@ -18,18 +18,26 @@ class BimappedSignal<S, R>(
         set(new) = write { source.value = reverse(new) }
 
     override fun update(transform: (R) -> R) = write {
-        source.update { reverse(transform(forward(it))) }
-    }
-
-    private inline fun write(block: () -> Unit) {
-        if (isClosed) return
-        try {
-            block()
-        } catch (error: Throwable) {
-            reportError(error)
-            throw error
+        source.update { original ->
+            val current = forward(original)
+            val next = transform(current)
+            // A projection may discard information, e.g. "001" becomes 1.
+            if (next == current) original else reverse(next)
         }
     }
 
-    override fun toString(): String = "BimappedSignal(value=$value, isClosed=$isClosed)"
+    private inline fun write(crossinline block: () -> Unit) {
+        if (isClosed) return
+        batch {
+            try {
+                block()
+                recoverWrite()
+            } catch (error: Throwable) {
+                reportError(error)
+                throw error
+            }
+        }
+    }
+
+    override fun toString(): String = "BimappedSignal(isClosed=$isClosed)"
 }

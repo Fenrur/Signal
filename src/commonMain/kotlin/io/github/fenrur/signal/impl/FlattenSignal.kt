@@ -31,5 +31,5 @@ class FlattenSignal<T>(
         return read(inner)
     }
 
-    override fun toString(): String = "FlattenSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "FlattenSignal(isClosed=$isClosed)"
 }

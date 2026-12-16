@@ -20,5 +20,5 @@ class DistinctBySignal<T, K>(
         return if (hasPreviousValue && key == keySelector(previousValue)) previousValue else current
     }
 
-    override fun toString(): String = "DistinctBySignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "DistinctBySignal(isClosed=$isClosed)"
 }

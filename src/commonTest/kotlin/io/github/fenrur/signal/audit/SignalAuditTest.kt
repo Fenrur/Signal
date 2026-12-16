@@ -49,10 +49,7 @@ class SignalAuditTest {
     @Test
     fun signalOfShouldBeImmutable() {
         val x = signalOf(42)
-        val proxy = bindableMutableSignalOf<Int>()
         assertFalse(x is MutableSignal<*>)
-        assertFailsWith<IllegalArgumentException> { proxy.bindTo(x) }
-        assertFalse(proxy.isBound())
         assertEquals(42, x.value)
     }
 

@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.operators;
 
+import io.github.fenrur.signal.BindableMutableSignal;
 import io.github.fenrur.signal.MutableSignal;
 import io.github.fenrur.signal.Signal;
 import io.github.fenrur.signal.Signals;
@@ -23,6 +24,23 @@ class JavaInteropTest {
         index.setValue(2);
         assertEquals(3, size.getValue().intValue());
         assertEquals(30, selected.getValue().intValue());
+    }
+
+    @Test
+    void mutableBindingsWorkWithNumericAndPrimitiveArrayOverloads() {
+        MutableSignal<int[]> items = Signals.mutableSignalOf(new int[] {20, 40});
+        BindableMutableSignal<Integer> index = Signals.bindableMutableSignalOf(0, false);
+        Signal<Integer> selected = SignalExtensions.getOrNullIntArray(items, index);
+        Signal<Integer> doubled = SignalExtensions.timesIntValue(selected, 2);
+        assertEquals(40, doubled.getValue().intValue());
+
+        MutableSignal<Integer> next = Signals.mutableSignalOf(1);
+        index.bindTo(next);
+        assertEquals(80, doubled.getValue().intValue());
+        index.setValue(0);
+        SignalExtensions.setIntArray(items, 0, 3);
+        assertEquals(0, next.getValue().intValue());
+        assertEquals(6, doubled.getValue().intValue());
     }
 
     @Test

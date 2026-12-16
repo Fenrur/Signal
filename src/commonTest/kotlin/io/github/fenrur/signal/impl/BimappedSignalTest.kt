@@ -189,12 +189,13 @@ class BimappedSignalTest {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal("42")
         val bimapped =
             BimappedSignal(source, { it.toInt() }, { it.toString() })
 
-        assertTrue(bimapped.toString().contains("42"))
+        assertFalse(bimapped.toString().contains("42"))
+        assertTrue(bimapped.toString().contains("isClosed=false"))
         assertTrue(bimapped.toString().contains("BimappedSignal"))
     }
 }

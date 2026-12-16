@@ -22,33 +22,19 @@ abstract class AbstractBindableSignalThreadingTest<S : Signal<Int>> {
     fun `concurrent rebinding is thread-safe`() {
         val signals = (1..10).map { createMutableSource(it * 10) }
         val bindable = createSignal(signals[0])
-        val latch = TestCountDownLatch(1)
-        val threads = mutableListOf<TestThread>()
-
         bindable.subscribe { }
 
-        // Multiple threads rebinding
-        repeat(5) { threadId ->
-            threads += testThread(start = false) {
-                latch.await(5000)
+        // Five workers replace the binding while another updates every source.
+        runConcurrently(6, timeoutMs = 5_000) { worker ->
+            if (worker < 5) {
                 repeat(20) { i ->
-                    val idx = (threadId * 20 + i) % signals.size
-                    bindTo(bindable, signals[idx])
+                    bindTo(bindable, signals[(worker + i) % signals.size])
                 }
+            } else {
+                repeat(100) { i -> signals.forEach { it.value = i * 100 } }
             }
         }
-
-        // Thread updating signals
-        threads += testThread(start = false) {
-            latch.await(5000)
-            repeat(100) { i ->
-                signals.forEach { it.value = i * 100 }
-            }
-        }
-
-        threads.forEach { it.start() }
-        latch.countDown()
-        threads.forEach { it.join(5000) }
+        assertEquals(9_900, bindable.value)
 
         // Bindable is still functional
         val finalSignal = createMutableSource(999)

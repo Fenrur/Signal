@@ -231,11 +231,12 @@ class ScanSignalTest {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal(10)
         val scan = source.scan(0) { acc, value -> acc + value }
 
-        assertTrue(scan.toString().contains("10"))
+        assertFalse(scan.toString().contains("10"))
+        assertTrue(scan.toString().contains("isClosed=false"))
         assertTrue(scan.toString().contains("ScanSignal"))
     }
 }

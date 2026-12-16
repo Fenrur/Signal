@@ -147,10 +147,16 @@ fun <T> Signal<T>.onEach(action: (T) -> Unit): Signal<T> = OnEachSignal(this, ac
 fun <T> Signal<T>.tap(action: (T) -> Unit): Signal<T> = onEach(action)
 
 /**
- * Logs each value to console (for debugging).
+ * Explicitly print each value for debugging. Use the formatter overload
+ * when values may contain sensitive fields.
  */
 fun <T> Signal<T>.log(prefix: String = "Signal"): Signal<T> = onEach {
     println("$prefix: $it")
+}
+
+/** Print only the diagnostic text returned by [format]. */
+fun <T> Signal<T>.log(prefix: String = "Signal", format: (T) -> String): Signal<T> = onEach {
+    println("$prefix: ${format(it)}")
 }
 
 /**

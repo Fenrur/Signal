@@ -25,5 +25,5 @@ class MapNotNullSignal<S, R : Any>(
         return previousValue
     }
 
-    override fun toString(): String = "MapNotNullSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "MapNotNullSignal(isClosed=$isClosed)"
 }

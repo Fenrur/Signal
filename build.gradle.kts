@@ -1,5 +1,8 @@
+import java.io.ByteArrayOutputStream
+
 plugins {
     kotlin("multiplatform") version "2.1.20"
+    id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2"
     id("org.jetbrains.dokka") version "2.1.0"
     id("com.vanniktech.maven.publish") version "0.34.0"
 }
@@ -120,6 +123,44 @@ kotlin {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// Compile an external client against the published JVM surface. The fixture
+// must fail only at the annotated calls, never due to missing dependencies.
+val bindingCompiler by configurations.creating
+dependencies {
+    bindingCompiler("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.20")
+}
+
+val checkBindingTypes by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Check that Kotlin rejects unsafe mutable bindings."
+    val fixture = file("src/compileTest/Bindings.kt")
+    val clientClasspath = files(tasks.named("jvmJar"), configurations.named("jvmCompileClasspath"))
+    val output = layout.buildDirectory.dir("compileTest")
+    inputs.file(fixture)
+    inputs.files(clientClasspath)
+    classpath = bindingCompiler
+    mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+    val diagnostics = ByteArrayOutputStream()
+    errorOutput = diagnostics
+    isIgnoreExitValue = true
+    doFirst {
+        args("-no-stdlib", "-no-reflect", "-Xrender-internal-diagnostic-names",
+            "-classpath", clientClasspath.asPath, "-d", output.get().asFile, fixture)
+    }
+    doLast {
+        val expected = fixture.readLines().mapIndexedNotNull { index, line ->
+            if ("// error " in line) (index + 1) to line.substringAfter("// error ") else null
+        }
+        val log = diagnostics.toString()
+        val errors = log.lineSequence().filter { "error:" in it }.toList()
+        check(executionResult.get().exitValue == 1 && errors.size == expected.size &&
+            expected.all { (line, id) -> errors.any { "Bindings.kt:$line:" in it && "[$id]" in it } }
+        ) { "Unexpected Kotlin diagnostics for the binding contract\n$log" }
+    }
+}
+
+tasks.named("check") { dependsOn(checkBindingTypes) }
 
 mavenPublishing {
     publishToMavenCentral()

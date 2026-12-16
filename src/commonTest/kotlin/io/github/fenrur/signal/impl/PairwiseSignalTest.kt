@@ -185,11 +185,12 @@ class PairwiseSignalTest {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal(10)
         val pairwise = source.pairwise()
 
-        assertTrue(pairwise.toString().contains("10"))
+        assertFalse(pairwise.toString().contains("10"))
+        assertTrue(pairwise.toString().contains("isClosed=false"))
         assertTrue(pairwise.toString().contains("PairwiseSignal"))
     }
 }

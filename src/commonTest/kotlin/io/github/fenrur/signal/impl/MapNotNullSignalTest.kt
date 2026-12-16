@@ -178,11 +178,12 @@ class MapNotNullSignalTest {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal(10)
         val mapped = source.mapNotNull { it * 2 }
 
-        assertTrue(mapped.toString().contains("20"))
+        assertFalse(mapped.toString().contains("20"))
+        assertTrue(mapped.toString().contains("isClosed=false"))
         assertTrue(mapped.toString().contains("MapNotNullSignal"))
     }
 }

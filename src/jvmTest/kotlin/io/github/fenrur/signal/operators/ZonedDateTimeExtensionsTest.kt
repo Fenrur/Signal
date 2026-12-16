@@ -47,6 +47,8 @@ class ZonedDateTimeExtensionsTest {
         val instant = x.withZoneSameInstant(zone)
         val greater = x gt local
         val less = x lt local
+        val equal = x eq instant
+        val unequal = x neq instant
         assertEquals(fixedLocal.value, local.value)
         assertEquals(fixedInstant.value, instant.value)
         assertEquals(x.value.toLocalDateTime(), local.toLocalDateTime().value)
@@ -54,11 +56,16 @@ class ZonedDateTimeExtensionsTest {
         assertTrue(greater.value)
         assertFalse((x gt instant).value)
         assertFalse((x lt instant).value)
+        assertFalse(equal.value)
+        assertTrue(unequal.value)
         zone.value = ZoneOffset.ofHours(-5)
         assertTrue(less.value)
         assertFalse(greater.value)
         assertEquals(Instant.EPOCH, instant.value.toInstant())
         assertEquals(19, instant.value.hour)
+        zone.value = ZoneOffset.UTC
+        assertTrue(equal.value)
+        assertFalse(unequal.value)
     }
 
     @Test

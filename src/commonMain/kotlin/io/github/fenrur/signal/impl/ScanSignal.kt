@@ -28,5 +28,5 @@ class ScanSignal<T, R> internal constructor(
         return if (current == previousInput(source)) previous else accumulator(previous, current)
     }
 
-    override fun toString(): String = "ScanSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "ScanSignal(isClosed=$isClosed)"
 }

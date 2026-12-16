@@ -17,7 +17,7 @@ class CombinedSignal2<A, B, R>(
 
     override fun Calculation<R>.computeValue(): R = transform(read(sa), read(sb))
 
-    override fun toString(): String = "CombinedSignal2(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "CombinedSignal2(isClosed=$isClosed)"
 }
 
 /**
@@ -36,7 +36,7 @@ class CombinedSignal3<A, B, C, R>(
 
     override fun Calculation<R>.computeValue(): R = transform(read(sa), read(sb), read(sc))
 
-    override fun toString(): String = "CombinedSignal3(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "CombinedSignal3(isClosed=$isClosed)"
 }
 
 /**
@@ -56,7 +56,7 @@ class CombinedSignal4<A, B, C, D, R>(
 
     override fun Calculation<R>.computeValue(): R = transform(read(sa), read(sb), read(sc), read(sd))
 
-    override fun toString(): String = "CombinedSignal4(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "CombinedSignal4(isClosed=$isClosed)"
 }
 
 /**
@@ -77,7 +77,7 @@ class CombinedSignal5<A, B, C, D, E, R>(
 
     override fun Calculation<R>.computeValue(): R = transform(read(sa), read(sb), read(sc), read(sd), read(se))
 
-    override fun toString(): String = "CombinedSignal5(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "CombinedSignal5(isClosed=$isClosed)"
 }
 
 /**
@@ -99,7 +99,7 @@ class CombinedSignal6<A, B, C, D, E, F, R>(
 
     override fun Calculation<R>.computeValue(): R = transform(read(sa), read(sb), read(sc), read(sd), read(se), read(sf))
 
-    override fun toString(): String = "CombinedSignal6(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "CombinedSignal6(isClosed=$isClosed)"
 }
 
 /**
@@ -110,5 +110,5 @@ class ConstantSignal<R>(private val constant: R) : AbstractComputedSignal<R>() {
 
     override fun Calculation<R>.computeValue(): R = constant
 
-    override fun toString(): String = "ConstantSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "ConstantSignal(isClosed=$isClosed)"
 }

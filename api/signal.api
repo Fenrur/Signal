@@ -1,0 +1,1909 @@
+public abstract interface class io/github/fenrur/signal/BindableMutableSignal : io/github/fenrur/signal/BindingView, io/github/fenrur/signal/MutableSignal {
+	public static final field Companion Lio/github/fenrur/signal/BindableMutableSignal$Companion;
+	public abstract fun bindTo (Lio/github/fenrur/signal/MutableSignal;)V
+	public abstract fun currentSignal ()Lio/github/fenrur/signal/MutableSignal;
+}
+
+public final class io/github/fenrur/signal/BindableMutableSignal$Companion {
+	public final fun wouldCreateCycle (Lio/github/fenrur/signal/BindableMutableSignal;Lio/github/fenrur/signal/MutableSignal;)Z
+}
+
+public final class io/github/fenrur/signal/BindableMutableSignal$DefaultImpls {
+	public static fun getValue (Lio/github/fenrur/signal/BindableMutableSignal;Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public static fun setValue (Lio/github/fenrur/signal/BindableMutableSignal;Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+}
+
+public abstract interface class io/github/fenrur/signal/BindableSignal : io/github/fenrur/signal/BindingView {
+	public static final field Companion Lio/github/fenrur/signal/BindableSignal$Companion;
+	public abstract fun bindTo (Lio/github/fenrur/signal/Signal;)V
+}
+
+public final class io/github/fenrur/signal/BindableSignal$Companion {
+	public final fun wouldCreateCycle (Lio/github/fenrur/signal/BindingView;Lio/github/fenrur/signal/Signal;)Z
+}
+
+public final class io/github/fenrur/signal/BindableSignal$DefaultImpls {
+	public static fun getValue (Lio/github/fenrur/signal/BindableSignal;Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+}
+
+public abstract interface class io/github/fenrur/signal/BindingView : io/github/fenrur/signal/Signal {
+	public abstract fun currentSignal ()Lio/github/fenrur/signal/Signal;
+	public abstract fun isBound ()Z
+}
+
+public final class io/github/fenrur/signal/BindingView$DefaultImpls {
+	public static fun getValue (Lio/github/fenrur/signal/BindingView;Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+}
+
+public abstract interface class io/github/fenrur/signal/CloseObservable {
+	public abstract fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+}
+
+public abstract interface class io/github/fenrur/signal/MutableSignal : io/github/fenrur/signal/Signal, kotlin/properties/ReadWriteProperty {
+	public abstract fun getValue ()Ljava/lang/Object;
+	public abstract fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public abstract fun setValue (Ljava/lang/Object;)V
+	public abstract fun setValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+	public abstract fun update (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class io/github/fenrur/signal/MutableSignal$DefaultImpls {
+	public static fun getValue (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public static fun setValue (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+}
+
+public abstract interface class io/github/fenrur/signal/Signal : java/lang/AutoCloseable, kotlin/properties/ReadOnlyProperty {
+	public abstract fun getValue ()Ljava/lang/Object;
+	public abstract fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public abstract fun isClosed ()Z
+	public abstract fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+}
+
+public final class io/github/fenrur/signal/Signal$DefaultImpls {
+	public static fun getValue (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+}
+
+public final class io/github/fenrur/signal/Signals {
+	public static final fun asFlow (Lio/github/fenrur/signal/Signal;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun asResultFlow (Lio/github/fenrur/signal/Signal;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun asSignal (Lkotlinx/coroutines/flow/MutableStateFlow;Lkotlinx/coroutines/CoroutineScope;)Lio/github/fenrur/signal/impl/MutableStateFlowSignal;
+	public static final fun asSignal (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/CoroutineScope;)Lio/github/fenrur/signal/impl/StateFlowSignal;
+	public static final fun batch (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun bindableMutableSignalOf (Lio/github/fenrur/signal/MutableSignal;Z)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static final fun bindableMutableSignalOf (Ljava/lang/Object;Z)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static synthetic fun bindableMutableSignalOf$default (Lio/github/fenrur/signal/MutableSignal;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static synthetic fun bindableMutableSignalOf$default (Ljava/lang/Object;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableMutableSignal;
+	public static final fun bindableSignalOf (Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/BindableSignal;
+	public static final fun bindableSignalOf (Ljava/lang/Object;Z)Lio/github/fenrur/signal/BindableSignal;
+	public static synthetic fun bindableSignalOf$default (Lio/github/fenrur/signal/Signal;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableSignal;
+	public static synthetic fun bindableSignalOf$default (Ljava/lang/Object;ZILjava/lang/Object;)Lio/github/fenrur/signal/BindableSignal;
+	public static final fun mutableSignalOf (Ljava/lang/Object;)Lio/github/fenrur/signal/MutableSignal;
+	public static final fun signalOf (Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/SignalsJvm {
+	public static final fun asJdkPublisher (Ljava/util/concurrent/Flow$Publisher;J)Lio/github/fenrur/signal/impl/FlowSignal;
+	public static final fun asJdkPublisher (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;J)Lio/github/fenrur/signal/impl/FlowSignal;
+	public static synthetic fun asJdkPublisher$default (Ljava/util/concurrent/Flow$Publisher;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/FlowSignal;
+	public static synthetic fun asJdkPublisher$default (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/FlowSignal;
+	public static final fun asReactiveStreamsPublisher (Lio/github/fenrur/signal/Signal;)Lorg/reactivestreams/Publisher;
+	public static final fun asSignal (Lorg/reactivestreams/Publisher;J)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public static final fun asSignal (Lorg/reactivestreams/Publisher;Ljava/lang/Object;J)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public static synthetic fun asSignal$default (Lorg/reactivestreams/Publisher;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public static synthetic fun asSignal$default (Lorg/reactivestreams/Publisher;Ljava/lang/Object;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+}
+
+public abstract class io/github/fenrur/signal/impl/AbstractBindingSignal : io/github/fenrur/signal/impl/AbstractComputedSignal, io/github/fenrur/signal/BindingView {
+	public fun close ()V
+	protected fun computeValue (Lio/github/fenrur/signal/impl/AbstractComputedSignal$Calculation;)Ljava/lang/Object;
+	public fun currentSignal ()Lio/github/fenrur/signal/Signal;
+	protected fun getSources ()Ljava/util/List;
+	public fun isBound ()Z
+	public fun isClosed ()Z
+	protected fun reconcile ()V
+	protected final fun replaceSource (Lio/github/fenrur/signal/Signal;)V
+}
+
+public abstract class io/github/fenrur/signal/impl/AbstractComputedSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/ComputedSignalNode {
+	public fun <init> ()V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	protected abstract fun computeValue (Lio/github/fenrur/signal/impl/AbstractComputedSignal$Calculation;)Ljava/lang/Object;
+	protected abstract fun getSources ()Ljava/util/List;
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	protected final fun initialize ()V
+	protected final fun invalidateInputs ()V
+	public fun isClosed ()Z
+	public fun markDirty ()V
+	public fun markMaybeDirty ()V
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	protected fun reconcile ()V
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	protected final fun reportError (Ljava/lang/Throwable;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun validateAndGet ()Ljava/lang/Object;
+}
+
+protected final class io/github/fenrur/signal/impl/AbstractComputedSignal$Calculation {
+	public final fun getHasPreviousValue ()Z
+	public final fun getInputCount ()I
+	public final fun getPreviousValue ()Ljava/lang/Object;
+	public final fun previousInput (Lio/github/fenrur/signal/Signal;)Ljava/lang/Object;
+	public final fun read (Lio/github/fenrur/signal/Signal;)Ljava/lang/Object;
+	public final fun readAt (I)Ljava/lang/Object;
+}
+
+public final class io/github/fenrur/signal/impl/BimappedSignal : io/github/fenrur/signal/impl/AbstractComputedSignal, io/github/fenrur/signal/MutableSignal {
+	public fun <init> (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun setValue (Ljava/lang/Object;)V
+	public fun setValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
+	public fun update (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class io/github/fenrur/signal/impl/CombinedSignal2 : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/CombinedSignal3 : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function3;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/CombinedSignal4 : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function4;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/CombinedSignal5 : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function5;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/CombinedSignal6 : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function6;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class io/github/fenrur/signal/impl/ComputedSignalNode : io/github/fenrur/signal/impl/DirtyMarkable {
+	public abstract fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public abstract fun getVersion ()J
+	public abstract fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public abstract fun validateAndGet ()Ljava/lang/Object;
+}
+
+public final class io/github/fenrur/signal/impl/ConcurrentQueue {
+	public fun <init> ()V
+	public final fun isNotEmpty ()Z
+	public final fun offer (Ljava/lang/Object;)Z
+	public final fun poll ()Ljava/lang/Object;
+}
+
+public final class io/github/fenrur/signal/impl/ConstantSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Ljava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/DefaultBindableMutableSignal : io/github/fenrur/signal/impl/AbstractBindingSignal, io/github/fenrur/signal/BindableMutableSignal {
+	public fun <init> ()V
+	public fun <init> (Lio/github/fenrur/signal/MutableSignal;Z)V
+	public synthetic fun <init> (Lio/github/fenrur/signal/MutableSignal;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun bindTo (Lio/github/fenrur/signal/MutableSignal;)V
+	public synthetic fun currentSignal ()Lio/github/fenrur/signal/MutableSignal;
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun setValue (Ljava/lang/Object;)V
+	public fun setValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+	public fun toString ()Ljava/lang/String;
+	public fun update (Lkotlin/jvm/functions/Function1;)V
+}
+
+public class io/github/fenrur/signal/impl/DefaultBindableSignal : io/github/fenrur/signal/impl/AbstractBindingSignal, io/github/fenrur/signal/BindableSignal {
+	public fun <init> ()V
+	public fun <init> (Lio/github/fenrur/signal/Signal;Z)V
+	public synthetic fun <init> (Lio/github/fenrur/signal/Signal;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun bindTo (Lio/github/fenrur/signal/Signal;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/DefaultMutableSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/MutableSignal, io/github/fenrur/signal/impl/SourceSignalNode {
+	public fun <init> (Ljava/lang/Object;)V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	public fun isClosed ()Z
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun setValue (Ljava/lang/Object;)V
+	public fun setValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun toString ()Ljava/lang/String;
+	public fun update (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class io/github/fenrur/signal/impl/DefaultSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/SourceSignalNode {
+	public fun <init> (Ljava/lang/Object;)V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	public fun isClosed ()Z
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class io/github/fenrur/signal/impl/DirtyMarkable {
+	public abstract fun markDirty ()V
+	public abstract fun markMaybeDirty ()V
+}
+
+public final class io/github/fenrur/signal/impl/DistinctBySignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class io/github/fenrur/signal/impl/EffectNode {
+	public abstract fun execute ()V
+	public abstract fun markPending ()Z
+}
+
+public final class io/github/fenrur/signal/impl/FilteredSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/FlattenSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/FlowSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/SourceSignalNode {
+	public static final field Companion Lio/github/fenrur/signal/impl/FlowSignal$Companion;
+	public fun <init> (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;ZJ)V
+	public synthetic fun <init> (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	public fun isClosed ()Z
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/FlowSignal$Companion {
+	public final fun withInitial (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;J)Lio/github/fenrur/signal/impl/FlowSignal;
+	public static synthetic fun withInitial$default (Lio/github/fenrur/signal/impl/FlowSignal$Companion;Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/FlowSignal;
+	public final fun withoutInitial (Ljava/util/concurrent/Flow$Publisher;J)Lio/github/fenrur/signal/impl/FlowSignal;
+	public static synthetic fun withoutInitial$default (Lio/github/fenrur/signal/impl/FlowSignal$Companion;Ljava/util/concurrent/Flow$Publisher;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/FlowSignal;
+}
+
+public final class io/github/fenrur/signal/impl/MapNotNullSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/MappedSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/MutableStateFlowSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/MutableSignal, io/github/fenrur/signal/impl/SourceSignalNode {
+	public fun <init> (Lkotlinx/coroutines/flow/MutableStateFlow;Lkotlinx/coroutines/CoroutineScope;)V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	public fun isClosed ()Z
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun setValue (Ljava/lang/Object;)V
+	public fun setValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;Ljava/lang/Object;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun toString ()Ljava/lang/String;
+	public fun update (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class io/github/fenrur/signal/impl/PairwiseSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;)V
+	public synthetic fun computeValue (Lio/github/fenrur/signal/impl/AbstractComputedSignal$Calculation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/ReactiveStreamsSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/SourceSignalNode {
+	public static final field Companion Lio/github/fenrur/signal/impl/ReactiveStreamsSignal$Companion;
+	public fun <init> (Lorg/reactivestreams/Publisher;Ljava/lang/Object;ZJ)V
+	public synthetic fun <init> (Lorg/reactivestreams/Publisher;Ljava/lang/Object;ZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	public fun isClosed ()Z
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/ReactiveStreamsSignal$Companion {
+	public final fun withInitial (Lorg/reactivestreams/Publisher;Ljava/lang/Object;J)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public static synthetic fun withInitial$default (Lio/github/fenrur/signal/impl/ReactiveStreamsSignal$Companion;Lorg/reactivestreams/Publisher;Ljava/lang/Object;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public final fun withoutInitial (Lorg/reactivestreams/Publisher;J)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+	public static synthetic fun withoutInitial$default (Lio/github/fenrur/signal/impl/ReactiveStreamsSignal$Companion;Lorg/reactivestreams/Publisher;JILjava/lang/Object;)Lio/github/fenrur/signal/impl/ReactiveStreamsSignal;
+}
+
+public final class io/github/fenrur/signal/impl/ScanSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/SignalFlag : java/lang/Enum {
+	public static final field CLEAN Lio/github/fenrur/signal/impl/SignalFlag;
+	public static final field DIRTY Lio/github/fenrur/signal/impl/SignalFlag;
+	public static final field MAYBE_DIRTY Lio/github/fenrur/signal/impl/SignalFlag;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/github/fenrur/signal/impl/SignalFlag;
+	public static fun values ()[Lio/github/fenrur/signal/impl/SignalFlag;
+}
+
+public final class io/github/fenrur/signal/impl/SignalGraph {
+	public static final field INSTANCE Lio/github/fenrur/signal/impl/SignalGraph;
+	public static final fun batch (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun endBatch ()V
+	public static final fun getGlobalVersion ()Ljava/util/concurrent/atomic/AtomicLong;
+	public static final fun incrementGlobalVersion ()J
+	public static final fun isInBatch ()Z
+	public static final fun scheduleEffect (Lio/github/fenrur/signal/impl/EffectNode;)V
+	public static final fun startBatch ()V
+}
+
+public final class io/github/fenrur/signal/impl/SignalGraphKt {
+	public static final fun batch (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public final class io/github/fenrur/signal/impl/SignalPublisher : org/reactivestreams/Publisher {
+	public fun <init> (Lio/github/fenrur/signal/Signal;)V
+	public fun subscribe (Lorg/reactivestreams/Subscriber;)V
+}
+
+public abstract interface class io/github/fenrur/signal/impl/SourceSignalNode {
+	public abstract fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public abstract fun getVersion ()J
+	public abstract fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+}
+
+public final class io/github/fenrur/signal/impl/StateFlowSignal : io/github/fenrur/signal/CloseObservable, io/github/fenrur/signal/Signal, io/github/fenrur/signal/impl/SourceSignalNode {
+	public fun <init> (Lkotlinx/coroutines/flow/StateFlow;Lkotlinx/coroutines/CoroutineScope;)V
+	public fun addTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun close ()V
+	public fun getValue ()Ljava/lang/Object;
+	public fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun getVersion ()J
+	public fun isClosed ()Z
+	public fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+	public fun removeTarget (Lio/github/fenrur/signal/impl/DirtyMarkable;)V
+	public fun subscribe (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/impl/WithLatestFromSignal : io/github/fenrur/signal/impl/AbstractComputedSignal {
+	public fun <init> (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)V
+	public fun markDirty ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/operators/BigDecimalSignalExtensions {
+	public static final fun abs (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeast (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeast (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMost (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMost (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceIn (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceIn (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun decrement (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigDecimal;)V
+	public static synthetic fun decrement$default (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigDecimal;ILjava/lang/Object;)V
+	public static final fun div (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun div (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divide (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;ILjava/math/RoundingMode;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gte (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun increment (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigDecimal;)V
+	public static synthetic fun increment$default (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigDecimal;ILjava/lang/Object;)V
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lte (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun pow (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun precision (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun rem (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun rem (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun scale (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun setScale (Lio/github/fenrur/signal/Signal;ILjava/math/RoundingMode;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun setScale$default (Lio/github/fenrur/signal/Signal;ILjava/math/RoundingMode;ILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun signum (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun stripTrailingZeros (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;Ljava/math/BigDecimal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toPlainString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinus (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/BigIntegerSignalExtensions {
+	public static final fun abs (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun and (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun and (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun bitLength (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeast (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeast (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMost (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMost (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceIn (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceIn (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun decrement (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigInteger;)V
+	public static synthetic fun decrement$default (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigInteger;ILjava/lang/Object;)V
+	public static final fun div (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun div (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun gcd (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun gte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gte (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun increment (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigInteger;)V
+	public static synthetic fun increment$default (Lio/github/fenrur/signal/MutableSignal;Ljava/math/BigInteger;ILjava/lang/Object;)V
+	public static final fun inv (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun lte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lte (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun or (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun or (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun pow (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rem (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun rem (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun shl (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shl (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shr (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shr (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun signum (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+	public static final fun toBigDecimal (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinus (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xor (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xor (Lio/github/fenrur/signal/Signal;Ljava/math/BigInteger;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/JavaDurationSignalExtensions {
+	public static final fun abs (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun div (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun div (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNegative (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isZero (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/Duration;)Lio/github/fenrur/signal/Signal;
+	public static final fun nano (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/Duration;)Lio/github/fenrur/signal/Signal;
+	public static final fun seconds (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDays (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toHours (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toMillis (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toMinutes (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toNanos (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinus (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/JavaInstantSignalExtensions {
+	public static final fun atZone (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun atZone (Lio/github/fenrur/signal/Signal;Ljava/time/ZoneId;)Lio/github/fenrur/signal/Signal;
+	public static final fun durationUntil (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun epochSecond (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/Duration;)Lio/github/fenrur/signal/Signal;
+	public static final fun nano (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/Duration;)Lio/github/fenrur/signal/Signal;
+	public static final fun toEpochMilli (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/LocalDateSignalExtensions {
+	public static final fun atStartOfDay (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun atTime (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun atTime (Lio/github/fenrur/signal/Signal;Ljava/time/LocalTime;)Lio/github/fenrur/signal/Signal;
+	public static final fun dayOfMonth (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun dayOfWeek (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun dayOfYear (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun daysUntil (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun format (Lio/github/fenrur/signal/Signal;Ljava/time/format/DateTimeFormatter;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isLeapYear (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lengthOfMonth (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/Period;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusDays (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun minusDays (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun month (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun monthValue (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/Period;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusDays (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun plusDays (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toEpochDay (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun year (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/LocalDateTimeSignalExtensions {
+	public static final fun atZone (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun atZone (Lio/github/fenrur/signal/Signal;Ljava/time/ZoneId;)Lio/github/fenrur/signal/Signal;
+	public static final fun durationUntil (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun format (Lio/github/fenrur/signal/Signal;Ljava/time/format/DateTimeFormatter;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/temporal/TemporalAmount;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/temporal/TemporalAmount;)Lio/github/fenrur/signal/Signal;
+	public static final fun toInstant (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toInstant (Lio/github/fenrur/signal/Signal;Ljava/time/ZoneOffset;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLocalDate (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLocalTime (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/LocalTimeSignalExtensions {
+	public static final fun atDate (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun atDate (Lio/github/fenrur/signal/Signal;Ljava/time/LocalDate;)Lio/github/fenrur/signal/Signal;
+	public static final fun durationUntil (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun format (Lio/github/fenrur/signal/Signal;Ljava/time/format/DateTimeFormatter;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun hour (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/Duration;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusMinutes (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun minusMinutes (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minute (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun nano (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/Duration;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusMinutes (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun plusMinutes (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun second (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toNanoOfDay (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSecondOfDay (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/OptionalSignalExtensions {
+	public static final fun filterOptional (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun flatMapOptional (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isAbsent (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmpty (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isPresent (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapOptional (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun orElse (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orElse (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/PathSignalExtensions {
+	public static final fun endsWith (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun endsWith (Lio/github/fenrur/signal/Signal;Ljava/nio/file/Path;)Lio/github/fenrur/signal/Signal;
+	public static final fun fileName (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isAbsolute (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun nameCount (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun normalize (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun parent (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun relativize (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun relativize (Lio/github/fenrur/signal/Signal;Ljava/nio/file/Path;)Lio/github/fenrur/signal/Signal;
+	public static final fun resolve (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun resolve (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun resolve (Lio/github/fenrur/signal/Signal;Ljava/nio/file/Path;)Lio/github/fenrur/signal/Signal;
+	public static final fun root (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun startsWith (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun startsWith (Lio/github/fenrur/signal/Signal;Ljava/nio/file/Path;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/PeriodSignalExtensions {
+	public static final fun days (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNegative (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isZero (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/Period;)Lio/github/fenrur/signal/Signal;
+	public static final fun months (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun normalized (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/Period;)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun times (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toTotalMonths (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinus (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun years (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/SignalExtensions {
+	public static final fun absByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun absDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun absDuration (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun absFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun absInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun absLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun absShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun addAll (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun addAllCollection (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun addAllIterable (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Iterable;)V
+	public static final fun addAllListAt (Lio/github/fenrur/signal/MutableSignal;ILjava/util/Collection;)V
+	public static final fun addAllSet (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun addCollection (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun addIterable (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun addListAt (Lio/github/fenrur/signal/MutableSignal;ILjava/lang/Object;)V
+	public static final fun addToList (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun addToSet (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun allIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun allMapWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun allOf ([Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun allSequence (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun and (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun and (Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun andInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun andIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun andLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun andLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun andUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun andUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun andUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun andUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun andULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun andULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun andUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun andUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun anyIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun anyIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun anyMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun anyMapWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun anyOf ([Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun anySequence (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun append (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/String;)V
+	public static final fun associateByIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun associateByIterableTransform (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun associateIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun associateWithIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIterableByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIterableDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIterableFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIterableInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIterableLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageIterableShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun averageShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun bimap (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/MutableSignal;
+	public static final fun binarySearchList (Lio/github/fenrur/signal/Signal;Ljava/lang/Comparable;)Lio/github/fenrur/signal/Signal;
+	public static final fun binarySearchListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ceilDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ceilFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun chunkedIterable (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun clamp (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun clear (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearCollection (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearCollectionValue (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearIterable (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearIterableValue (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearList (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearListValue (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearMap (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearMapValue (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearSet (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun clearSetValue (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun code (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastInt2 (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtLeastUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostInt2 (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceAtMostUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInByteValue (Lio/github/fenrur/signal/Signal;BB)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInDoubleRange (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/ClosedFloatingPointRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInDoubleValue (Lio/github/fenrur/signal/Signal;DD)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInFloatRange (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/ClosedFloatingPointRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInFloatValue (Lio/github/fenrur/signal/Signal;FF)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInIntRange (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/IntRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInIntValue (Lio/github/fenrur/signal/Signal;II)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInLongRange (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/LongRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInLongValue (Lio/github/fenrur/signal/Signal;JJ)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInShortValue (Lio/github/fenrur/signal/Signal;SS)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUByteValue (Lio/github/fenrur/signal/Signal;BB)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUIntRange (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/UIntRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUIntValue (Lio/github/fenrur/signal/Signal;II)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInULongRange (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/ULongRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInULongValue (Lio/github/fenrur/signal/Signal;JJ)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun coerceInUShortValue (Lio/github/fenrur/signal/Signal;SS)Lio/github/fenrur/signal/Signal;
+	public static final fun combine (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function6;)Lio/github/fenrur/signal/Signal;
+	public static final fun combine (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function5;)Lio/github/fenrur/signal/Signal;
+	public static final fun combine (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function4;)Lio/github/fenrur/signal/Signal;
+	public static final fun combine (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function3;)Lio/github/fenrur/signal/Signal;
+	public static final fun combine (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun combineAll (Ljava/util/List;)Lio/github/fenrur/signal/Signal;
+	public static final fun combineAll ([Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun component1Pair (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun component1Triple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun component2Pair (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun component2Triple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun component3Triple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun concatToString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contains (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contains (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsAllCollection (Lio/github/fenrur/signal/Signal;Ljava/util/Collection;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsAllCollectionSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsCharRange (Lio/github/fenrur/signal/Signal;C)Lio/github/fenrur/signal/Signal;
+	public static final fun containsCharRangeSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsCharSequence (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun containsCharSequence (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;Z)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun containsCharSequence$default (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun containsCharSequence$default (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsClosedRange (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsClosedRange (Lio/github/fenrur/signal/Signal;Ljava/lang/Comparable;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsCollection (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsCollectionSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsIntRange (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun containsIntRangeSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsIterable (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsIterableSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsKeyMap (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsKeyMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsLongRange (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun containsLongRangeSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsMatchIn (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsMatchIn (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsUIntRange (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun containsUIntRangeSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsULongRange (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun containsULongRangeSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsValueMap (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun containsValueMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsBooleanArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsByteArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsCharArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsDoubleArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsFloatArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsIntArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsLongArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun contentEqualsShortArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countCharSequence (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun countIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countLeadingZeroBitsUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countMapWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countOneBitsUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun countTrailingZeroBitsUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun decodeToString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun decrementByte (Lio/github/fenrur/signal/MutableSignal;B)V
+	public static synthetic fun decrementByte$default (Lio/github/fenrur/signal/MutableSignal;BILjava/lang/Object;)V
+	public static final fun decrementDouble (Lio/github/fenrur/signal/MutableSignal;D)V
+	public static synthetic fun decrementDouble$default (Lio/github/fenrur/signal/MutableSignal;DILjava/lang/Object;)V
+	public static final fun decrementFloat (Lio/github/fenrur/signal/MutableSignal;F)V
+	public static synthetic fun decrementFloat$default (Lio/github/fenrur/signal/MutableSignal;FILjava/lang/Object;)V
+	public static final fun decrementInt (Lio/github/fenrur/signal/MutableSignal;I)V
+	public static synthetic fun decrementInt$default (Lio/github/fenrur/signal/MutableSignal;IILjava/lang/Object;)V
+	public static final fun decrementLong (Lio/github/fenrur/signal/MutableSignal;J)V
+	public static synthetic fun decrementLong$default (Lio/github/fenrur/signal/MutableSignal;JILjava/lang/Object;)V
+	public static final fun decrementShort (Lio/github/fenrur/signal/MutableSignal;S)V
+	public static synthetic fun decrementShort$default (Lio/github/fenrur/signal/MutableSignal;SILjava/lang/Object;)V
+	public static final fun decrementUByte (Lio/github/fenrur/signal/MutableSignal;B)V
+	public static synthetic fun decrementUByte$default (Lio/github/fenrur/signal/MutableSignal;BILjava/lang/Object;)V
+	public static final fun decrementUInt (Lio/github/fenrur/signal/MutableSignal;I)V
+	public static synthetic fun decrementUInt$default (Lio/github/fenrur/signal/MutableSignal;IILjava/lang/Object;)V
+	public static final fun decrementULong (Lio/github/fenrur/signal/MutableSignal;J)V
+	public static synthetic fun decrementULong$default (Lio/github/fenrur/signal/MutableSignal;JILjava/lang/Object;)V
+	public static final fun decrementUShort (Lio/github/fenrur/signal/MutableSignal;S)V
+	public static synthetic fun decrementUShort$default (Lio/github/fenrur/signal/MutableSignal;SILjava/lang/Object;)V
+	public static final fun digitToIntOrNull (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun digitToIntOrNull$default (Lio/github/fenrur/signal/Signal;IILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun distinct (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun distinctByIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun distinctIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun distinctSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun distinctUntilChanged (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun distinctUntilChangedBy (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun divByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun divDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun divDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divDurationValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun divFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun divInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun divLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun divShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun divUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun divUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun divULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun divUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun divUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun drop (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun dropIterable (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun dropLastList (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun dropLastListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun dropLastString (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun dropLastWhileList (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun dropListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun dropSequence (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun dropString (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun dropWhileIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun elementAtOrNullIterable (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun elementAtOrNullIterableSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun encodeToByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun endInclusive (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun endsWith (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun endsWith (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;Z)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun endsWith$default (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun endsWith$default (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun entriesMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun eq (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun eq (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun exceptionOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun filter (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterChars (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterElementsArray (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterElementsIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterElementsSequence (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterEntriesMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterIndexedIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterKeysMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterList (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterNotIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterNotNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterNotNullElementsIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterSetSet (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun filterValuesMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun findAllText (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;)Lio/github/fenrur/signal/Signal;
+	public static final fun findIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun findLastIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun findText (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstOrNullShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstPair (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun firstTriple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun flatMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun flatMapElementsIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun flatMapList (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun flatten (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun floorDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun floorFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun foldIterable (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun foldResult (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun foldSequence (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun getList (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getMap (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun getMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrDefaultMap (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrDefaultMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrDefaultResult (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrElseList (Lio/github/fenrur/signal/Signal;ILkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrElseListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrElseMap (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrElseMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function0;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrElseResult (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNull (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNull (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullBooleanArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullBooleanArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullByteArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullByteArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullCharArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullCharArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullCharSequence (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullCharSequence (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullDoubleArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullDoubleArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullFloatArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullFloatArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullIntArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullIntArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullLongArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullLongArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullShortArray (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrNullShortArray (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun getOrThrow (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun groupByIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun groupByIterableTransform (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun gtDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun gtDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun gtInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun gtLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun gtShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun gtUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun gtUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun gtULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun gtUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gtUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun gteByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun gteDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun gteFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun gteInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun gteLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun gteShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun gteUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun gteUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun gteULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun gteUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gteUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun ifBlank (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun ifElse (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ifElse (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeDays (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeHours (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeMicroseconds (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeMilliseconds (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeMinutes (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeNanoseconds (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun inWholeSeconds (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun incrementByte (Lio/github/fenrur/signal/MutableSignal;B)V
+	public static synthetic fun incrementByte$default (Lio/github/fenrur/signal/MutableSignal;BILjava/lang/Object;)V
+	public static final fun incrementDouble (Lio/github/fenrur/signal/MutableSignal;D)V
+	public static synthetic fun incrementDouble$default (Lio/github/fenrur/signal/MutableSignal;DILjava/lang/Object;)V
+	public static final fun incrementFloat (Lio/github/fenrur/signal/MutableSignal;F)V
+	public static synthetic fun incrementFloat$default (Lio/github/fenrur/signal/MutableSignal;FILjava/lang/Object;)V
+	public static final fun incrementInt (Lio/github/fenrur/signal/MutableSignal;I)V
+	public static synthetic fun incrementInt$default (Lio/github/fenrur/signal/MutableSignal;IILjava/lang/Object;)V
+	public static final fun incrementLong (Lio/github/fenrur/signal/MutableSignal;J)V
+	public static synthetic fun incrementLong$default (Lio/github/fenrur/signal/MutableSignal;JILjava/lang/Object;)V
+	public static final fun incrementShort (Lio/github/fenrur/signal/MutableSignal;S)V
+	public static synthetic fun incrementShort$default (Lio/github/fenrur/signal/MutableSignal;SILjava/lang/Object;)V
+	public static final fun incrementUByte (Lio/github/fenrur/signal/MutableSignal;B)V
+	public static synthetic fun incrementUByte$default (Lio/github/fenrur/signal/MutableSignal;BILjava/lang/Object;)V
+	public static final fun incrementUInt (Lio/github/fenrur/signal/MutableSignal;I)V
+	public static synthetic fun incrementUInt$default (Lio/github/fenrur/signal/MutableSignal;IILjava/lang/Object;)V
+	public static final fun incrementULong (Lio/github/fenrur/signal/MutableSignal;J)V
+	public static synthetic fun incrementULong$default (Lio/github/fenrur/signal/MutableSignal;JILjava/lang/Object;)V
+	public static final fun incrementUShort (Lio/github/fenrur/signal/MutableSignal;S)V
+	public static synthetic fun incrementUShort$default (Lio/github/fenrur/signal/MutableSignal;SILjava/lang/Object;)V
+	public static final fun indexOfCharSequence (Lio/github/fenrur/signal/Signal;Ljava/lang/String;IZ)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun indexOfCharSequence$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;IZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun indexOfFirstIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun indexOfIterable (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun indexOfIterableSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indexOfLastIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesCollection (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun indicesShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun intersectSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun intersectSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun invInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun invLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun invUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun invUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun invULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun invUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isAbsent (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isBlank (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isBlankCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isDigit (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isDisjointSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun isDisjointSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyClosedRange (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyCollection (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyList (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isEmptyString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isFailure (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isFiniteDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isFiniteDuration (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isFiniteFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isInfiniteDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isInfiniteDuration (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isInfiniteFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isLetter (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isLetterOrDigit (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isLowerCase (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNaNDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNaNFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNegativeDuration (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotBlank (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotBlankCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyCollection (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyList (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNotEmptyString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isPositiveDuration (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isPresent (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isSubsetOfSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun isSubsetOfSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isSuccess (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isUpperCase (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isWhitespace (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun joinToString (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun joinToString$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun joinToStringIterable (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun joinToStringIterable$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun keysMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastIndexList (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastIndexOfCharSequence (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/Integer;Z)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun lastIndexOfCharSequence$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/Integer;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastIndexOfIterable (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastIndexOfIterableSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lastOrNullShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun length (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lengthCharSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lines (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun log (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun log (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun log$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;ILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun log$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun lowercase (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lowercaseChar (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun ltDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun ltDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun ltInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun ltLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun ltShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun ltUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun ltUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun ltULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun ltUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ltUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun lteByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun lteDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun lteFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun lteInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun lteLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun lteShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun lteUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun lteUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun lteULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun lteUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lteUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun map (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapChars (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapElementsArray (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapElementsIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapElementsSequence (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapEntriesMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapFirstPair (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapFirstTriple (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapIndexedIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapKeysMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapList (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapNotNull (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapNotNullElementsIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapPresent (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapSecondPair (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapSecondTriple (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapSetSet (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapSuccess (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapThirdTriple (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapToString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun mapValuesMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun matches (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun matches (Lio/github/fenrur/signal/Signal;Lkotlin/text/Regex;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxByOrNullIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOfOrNullIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun maxOrNullShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minByOrNullIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOfOrNullIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minOrNullShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun minusDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun minusDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusDurationValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun minusFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun minusInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun minusList (Lio/github/fenrur/signal/Signal;Ljava/util/Collection;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun minusMap (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun minusUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun minusUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun minusULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun minusUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minusUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun neq (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun neq (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun noneIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun noneIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun noneMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun noneMapWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun noneOf ([Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun noneSequence (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun not (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun onEach (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun or (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun or (Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun orDefault (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orDefault (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun orElse (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orElseGet (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function0;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptyCollection (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptyIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptyList (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptyMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptySequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptySet (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orEmptyString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orFalseBoolean (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun orLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun orUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun orUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun orULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun orUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun orUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun padEnd (Lio/github/fenrur/signal/Signal;IC)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun padEnd$default (Lio/github/fenrur/signal/Signal;ICILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun padStart (Lio/github/fenrur/signal/Signal;IC)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun padStart$default (Lio/github/fenrur/signal/Signal;ICILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun pairwise (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun partitionIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun pattern (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun plusDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun plusDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusDurationValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun plusFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun plusInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun plusList (Lio/github/fenrur/signal/Signal;Ljava/util/Collection;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun plusMap (Lio/github/fenrur/signal/Signal;Ljava/util/Map;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusMapSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun plusUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun plusUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun plusULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun plusUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plusUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun powDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun powDoubleInt (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun powDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun powFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun powFloatInt (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun powFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun prepend (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/String;)V
+	public static final fun put (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;Ljava/lang/Object;)V
+	public static final fun putAllMap (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Map;)V
+	public static final fun putIfAbsentMap (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;Ljava/lang/Object;)V
+	public static final fun ratioDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ratioDurationValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun recover (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun reduceOrNullIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun remByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun remDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun remFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun remInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun remLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun remShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun remUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun remUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun remULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun remUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun remUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun removeAllCollection (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun removeAllCollectionWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun removeAllIterableWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun removeAllList (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun removeAllListWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun removeAllMap (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun removeAllMapWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun removeAllSet (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun removeAllSetWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun removeAt (Lio/github/fenrur/signal/MutableSignal;I)V
+	public static final fun removeCollection (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun removeFromList (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun removeFromMap (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun removeFromSet (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun removeIterable (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun removePrefix (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun removeSuffix (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun removeSurrounding (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun replace (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/String;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun replace (Lio/github/fenrur/signal/Signal;Lkotlin/text/Regex;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun replace$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun replaceAllIterable (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceAllList (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceAllMap (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun retainAllCollection (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun retainAllList (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun retainAllListWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun retainAllSet (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Collection;)V
+	public static final fun retainAllSetWhere (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun reverseList (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun reversed (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedCharRange (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedIntRange (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedLongRange (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedUIntRange (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun reversedULongRange (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateLeftInt (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateLeftLong (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateLeftUInt (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateLeftULong (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateRightInt (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateRightLong (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateRightUInt (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun rotateRightULong (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun roundDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun roundFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun roundToIntDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun roundToIntFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun roundToLongDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun roundToLongFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun runningReduce (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun scan (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun secondPair (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun secondTriple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun setArray (Lio/github/fenrur/signal/MutableSignal;ILjava/lang/Object;)V
+	public static final fun setBooleanArray (Lio/github/fenrur/signal/MutableSignal;IZ)V
+	public static final fun setByteArray (Lio/github/fenrur/signal/MutableSignal;IB)V
+	public static final fun setCharArray (Lio/github/fenrur/signal/MutableSignal;IC)V
+	public static final fun setDoubleArray (Lio/github/fenrur/signal/MutableSignal;ID)V
+	public static final fun setFloatArray (Lio/github/fenrur/signal/MutableSignal;IF)V
+	public static final fun setIfNull (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun setIntArray (Lio/github/fenrur/signal/MutableSignal;II)V
+	public static final fun setList (Lio/github/fenrur/signal/MutableSignal;ILjava/lang/Object;)V
+	public static final fun setLongArray (Lio/github/fenrur/signal/MutableSignal;IJ)V
+	public static final fun setMap (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;Ljava/lang/Object;)V
+	public static final fun setShortArray (Lio/github/fenrur/signal/MutableSignal;IS)V
+	public static final fun shlInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shlIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shlLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shlLongValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shlUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shlUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shlULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shlULongValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shrInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shrIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shrLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shrLongValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shrUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shrUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun shrULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun shrULongValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun signByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun signDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun signFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun signInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun signLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun signShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun singleOrNullIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun singleOrNullIterableWhere (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun size (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeCollection (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sizeShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sliceList (Lio/github/fenrur/signal/Signal;Lkotlin/ranges/IntRange;)Lio/github/fenrur/signal/Signal;
+	public static final fun sliceListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortByDescendingList (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun sortByList (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;)V
+	public static final fun sortDescendingList (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun sortList (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun sortWithList (Lio/github/fenrur/signal/MutableSignal;Ljava/util/Comparator;)V
+	public static final fun sorted (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedBy (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedByDescendingIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedByDescendingList (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedByIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedDescending (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedDescendingIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedWithIterable (Lio/github/fenrur/signal/Signal;Ljava/util/Comparator;)Lio/github/fenrur/signal/Signal;
+	public static final fun sortedWithList (Lio/github/fenrur/signal/Signal;Ljava/util/Comparator;)Lio/github/fenrur/signal/Signal;
+	public static final fun split (Lio/github/fenrur/signal/Signal;Ljava/lang/String;ZI)Lio/github/fenrur/signal/Signal;
+	public static final fun split (Lio/github/fenrur/signal/Signal;Lkotlin/text/Regex;I)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun split$default (Lio/github/fenrur/signal/Signal;Ljava/lang/String;ZIILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun split$default (Lio/github/fenrur/signal/Signal;Lkotlin/text/Regex;IILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun sqrtDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sqrtFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun start (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun startsWith (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun startsWith (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;Z)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun startsWith$default (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun startsWith$default (Lio/github/fenrur/signal/Signal;Ljava/lang/CharSequence;ZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun stepCharRange (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun stepIntRange (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun stepLongRange (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun stepUIntRange (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun stepULongRange (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun subListOfList (Lio/github/fenrur/signal/Signal;II)Lio/github/fenrur/signal/Signal;
+	public static final fun subListOfListSignals (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun substring (Lio/github/fenrur/signal/Signal;ILjava/lang/Integer;)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun substring$default (Lio/github/fenrur/signal/Signal;ILjava/lang/Integer;ILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun substringAfter (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun substringAfterLast (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun substringBefore (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun substringBeforeLast (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun subtractSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun subtractSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumIterableUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumOfIterableDouble (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumOfIterableInt (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumOfIterableLong (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumOfIterableUInt (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumOfIterableULong (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun sumShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun swap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun swapList (Lio/github/fenrur/signal/MutableSignal;II)V
+	public static final fun switchMap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun symmetricDifferenceSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun symmetricDifferenceSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun take (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun takeIterable (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun takeLastList (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun takeLastListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun takeLastString (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun takeLastWhileList (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun takeListSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun takeSequence (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun takeString (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun takeWhileIterable (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun tap (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function1;)Lio/github/fenrur/signal/Signal;
+	public static final fun thirdTriple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun timesDouble (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesDoubleValue (Lio/github/fenrur/signal/Signal;D)Lio/github/fenrur/signal/Signal;
+	public static final fun timesDuration (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesDurationValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun timesFloat (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesFloatValue (Lio/github/fenrur/signal/Signal;F)Lio/github/fenrur/signal/Signal;
+	public static final fun timesInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun timesLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun timesShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun timesUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun timesUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun timesULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun timesUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timesUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun toBitsDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toBitsFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toBooleanStrictOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toByteNumber (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toByteUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toByteUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toByteULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toByteUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDoubleNumber (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDoubleOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDoubleUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDoubleUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDoubleULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toDoubleUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toFloatNumber (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toFloatOrNull (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toFloatUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toFloatUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toFloatULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toFloatUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIntNumber (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIntOrNull (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun toIntOrNull$default (Lio/github/fenrur/signal/Signal;IILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIntUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIntUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIntULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIntUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toIsoString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListPair (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toListTriple (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLongNumber (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLongOrNull (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun toLongOrNull$default (Lio/github/fenrur/signal/Signal;IILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLongUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLongUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLongULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLongUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toMapIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetBooleanArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetByteArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetCharArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetDoubleArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetFloatArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetIntArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetLongArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toSetShortArray (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toShortNumber (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toShortUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toShortUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toShortULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toShortUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUByteUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUIntUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toULongUShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortUByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortUInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toUShortULong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toggle (Lio/github/fenrur/signal/MutableSignal;)V
+	public static final fun toggleSet (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;)V
+	public static final fun trim (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun trimEnd (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun trimStart (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun truncateDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun truncateFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusDuration (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryMinusShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryPlusByte (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryPlusDouble (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryPlusFloat (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryPlusInt (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryPlusLong (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unaryPlusShort (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun unionSet (Lio/github/fenrur/signal/Signal;Ljava/util/Set;)Lio/github/fenrur/signal/Signal;
+	public static final fun unionSetSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun updateAtList (Lio/github/fenrur/signal/MutableSignal;ILkotlin/jvm/functions/Function1;)V
+	public static final fun updateIf (Lio/github/fenrur/signal/MutableSignal;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public static final fun updateValueMap (Lio/github/fenrur/signal/MutableSignal;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
+	public static final fun uppercase (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun uppercaseChar (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ushrInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ushrIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun ushrLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ushrLongValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun valuesMap (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun windowedIterable (Lio/github/fenrur/signal/Signal;IIZ)Lio/github/fenrur/signal/Signal;
+	public static synthetic fun windowedIterable$default (Lio/github/fenrur/signal/Signal;IIZILjava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun withLatestFrom (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun withLatestFrom (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+	public static final fun xor (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xor (Lio/github/fenrur/signal/Signal;Z)Lio/github/fenrur/signal/Signal;
+	public static final fun xorInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xorIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun xorLong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xorLongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun xorUByte (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xorUByteValue (Lio/github/fenrur/signal/Signal;B)Lio/github/fenrur/signal/Signal;
+	public static final fun xorUInt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xorUIntValue (Lio/github/fenrur/signal/Signal;I)Lio/github/fenrur/signal/Signal;
+	public static final fun xorULong (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xorULongValue (Lio/github/fenrur/signal/Signal;J)Lio/github/fenrur/signal/Signal;
+	public static final fun xorUShort (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun xorUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
+	public static final fun zip (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zip (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zip (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zip (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zip (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zipIterable (Lio/github/fenrur/signal/Signal;Ljava/lang/Iterable;)Lio/github/fenrur/signal/Signal;
+	public static final fun zipIterableSignal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zipWithNextIterable (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun zipWithNextIterableTransform (Lio/github/fenrur/signal/Signal;Lkotlin/jvm/functions/Function2;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/Tuple4 {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun component3 ()Ljava/lang/Object;
+	public final fun component4 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Lio/github/fenrur/signal/operators/Tuple4;
+	public static synthetic fun copy$default (Lio/github/fenrur/signal/operators/Tuple4;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Lio/github/fenrur/signal/operators/Tuple4;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFirst ()Ljava/lang/Object;
+	public final fun getFourth ()Ljava/lang/Object;
+	public final fun getSecond ()Ljava/lang/Object;
+	public final fun getThird ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/operators/Tuple5 {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun component3 ()Ljava/lang/Object;
+	public final fun component4 ()Ljava/lang/Object;
+	public final fun component5 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Lio/github/fenrur/signal/operators/Tuple5;
+	public static synthetic fun copy$default (Lio/github/fenrur/signal/operators/Tuple5;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Lio/github/fenrur/signal/operators/Tuple5;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFifth ()Ljava/lang/Object;
+	public final fun getFirst ()Ljava/lang/Object;
+	public final fun getFourth ()Ljava/lang/Object;
+	public final fun getSecond ()Ljava/lang/Object;
+	public final fun getThird ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/operators/Tuple6 {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/lang/Object;
+	public final fun component3 ()Ljava/lang/Object;
+	public final fun component4 ()Ljava/lang/Object;
+	public final fun component5 ()Ljava/lang/Object;
+	public final fun component6 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Lio/github/fenrur/signal/operators/Tuple6;
+	public static synthetic fun copy$default (Lio/github/fenrur/signal/operators/Tuple6;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Lio/github/fenrur/signal/operators/Tuple6;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFifth ()Ljava/lang/Object;
+	public final fun getFirst ()Ljava/lang/Object;
+	public final fun getFourth ()Ljava/lang/Object;
+	public final fun getSecond ()Ljava/lang/Object;
+	public final fun getSixth ()Ljava/lang/Object;
+	public final fun getThird ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/github/fenrur/signal/operators/URISignalExtensions {
+	public static final fun fragment (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun host (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isAbsolute (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun normalize (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun path (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun port (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun query (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun rawPath (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun relativize (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun relativize (Lio/github/fenrur/signal/Signal;Ljava/net/URI;)Lio/github/fenrur/signal/Signal;
+	public static final fun resolve (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun resolve (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
+	public static final fun resolve (Lio/github/fenrur/signal/Signal;Ljava/net/URI;)Lio/github/fenrur/signal/Signal;
+	public static final fun scheme (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toASCIIString (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/UUIDSignalExtensions {
+	public static final fun clockSequence (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun isNil (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun leastSignificantBits (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun mostSignificantBits (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun node (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun timestamp (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun variant (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun version (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+
+public final class io/github/fenrur/signal/operators/ZonedDateTimeSignalExtensions {
+	public static final fun durationUntil (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun format (Lio/github/fenrur/signal/Signal;Ljava/time/format/DateTimeFormatter;)Lio/github/fenrur/signal/Signal;
+	public static final fun gt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun lt (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun minus (Lio/github/fenrur/signal/Signal;Ljava/time/temporal/TemporalAmount;)Lio/github/fenrur/signal/Signal;
+	public static final fun offset (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun plus (Lio/github/fenrur/signal/Signal;Ljava/time/temporal/TemporalAmount;)Lio/github/fenrur/signal/Signal;
+	public static final fun toInstant (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLocalDate (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLocalDateTime (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun toLocalTime (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun withZoneSameInstant (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun withZoneSameInstant (Lio/github/fenrur/signal/Signal;Ljava/time/ZoneId;)Lio/github/fenrur/signal/Signal;
+	public static final fun withZoneSameLocal (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun withZoneSameLocal (Lio/github/fenrur/signal/Signal;Ljava/time/ZoneId;)Lio/github/fenrur/signal/Signal;
+	public static final fun zone (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+}
+

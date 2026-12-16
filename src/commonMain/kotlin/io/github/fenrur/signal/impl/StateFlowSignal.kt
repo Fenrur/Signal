@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.Signal
 import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
@@ -18,7 +19,7 @@ import kotlin.concurrent.atomics.AtomicReference
 class StateFlowSignal<T>(
     private val stateFlow: StateFlow<T>,
     private val scope: CoroutineScope
-) : Signal<T>, SourceSignalNode {
+) : Signal<T>, SourceSignalNode, CloseObservable {
     private val relay = DefaultMutableSignal(stateFlow.value)
     private val collector = AtomicReference<Job?>(null)
     private val sampleFlow: (T) -> T = { stateFlow.value }
@@ -37,6 +38,8 @@ class StateFlowSignal<T>(
     override val value: T get() = snapshot().result.getOrThrow()
     override val version: Long get() = snapshot().version
     override val isClosed: Boolean get() = relay.isClosed
+
+    override fun onClose(listener: () -> Unit): UnSubscriber = relay.onClose(listener)
 
     override fun subscribe(listener: SubscribeListener<T>): UnSubscriber {
         refresh()
@@ -86,5 +89,5 @@ class StateFlowSignal<T>(
         }
     }
 
-    override fun toString(): String = "StateFlowSignal(value=$value, version=$version, isClosed=$isClosed)"
+    override fun toString(): String = "StateFlowSignal(isClosed=$isClosed)"
 }

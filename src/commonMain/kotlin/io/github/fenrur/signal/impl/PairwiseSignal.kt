@@ -20,5 +20,5 @@ class PairwiseSignal<T>(
         return if (current == previous.second) previous else previous.second to current
     }
 
-    override fun toString(): String = "PairwiseSignal(value=$value, isClosed=$isClosed)"
+    override fun toString(): String = "PairwiseSignal(isClosed=$isClosed)"
 }

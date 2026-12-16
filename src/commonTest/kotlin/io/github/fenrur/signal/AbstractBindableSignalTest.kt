@@ -9,7 +9,7 @@ import kotlin.test.*
  *
  * @param S The type of bindable signal being tested
  */
-abstract class AbstractBindableSignalTest<S : Signal<Int>> {
+abstract class AbstractBindableSignalTest<S : BindingView<Int>> {
 
     protected abstract fun createUnboundSignal(): S
 
@@ -21,10 +21,6 @@ abstract class AbstractBindableSignalTest<S : Signal<Int>> {
         DefaultMutableSignal(initial)
 
     protected abstract fun bindTo(signal: S, source: Signal<Int>)
-
-    protected abstract fun isBound(signal: S): Boolean
-
-    protected abstract fun currentSignal(signal: S): Signal<Int>?
 
     protected abstract fun wouldCreateCycle(signal: S, target: Signal<Int>): Boolean
 
@@ -101,6 +97,164 @@ abstract class AbstractBindableSignalTest<S : Signal<Int>> {
         assertEquals(20, signal.value)
     }
 
+    @Test
+    fun `a rejected subscription preserves the previous binding and ownership`() {
+        val old = createMutableSource(1)
+        val proxy = createSignal(old, takeOwnership = true)
+        val view: BindingView<Any> = proxy
+        val seen = mutableListOf<Result<Int>>()
+        proxy.subscribe { seen.add(it) }
+        val refusal = IllegalStateException("subscription refused")
+        val incoming = object : MutableSignal<Int> by createMutableSource(20) {
+            override fun subscribe(listener: SubscribeListener<Int>): UnSubscriber {
+                assertSame(old, view.currentSignal())
+                listener(Result.failure(refusal))
+                old.value = 2
+                throw refusal
+            }
+        }
+
+        assertSame(refusal, assertFails { bindTo(proxy, incoming) })
+        assertSame(old, view.currentSignal())
+        assertFalse(old.isClosed)
+        old.value = 3
+        assertEquals(listOf(1, 2, 3).map { Result.success(it) }, seen)
+        proxy.close()
+        assertTrue(old.isClosed)
+        assertFalse(incoming.isClosed)
+    }
+
+    @Test
+    fun `a failed first binding preserves an unbound subscription`() {
+        val proxy = createUnboundSignal()
+        val seen = mutableListOf<Result<Int>>()
+        proxy.subscribe { seen.add(it) }
+        val incoming = object : MutableSignal<Int> by createMutableSource(20) {
+            override fun subscribe(listener: SubscribeListener<Int>): UnSubscriber = error("subscription refused")
+        }
+
+        assertFailsWith<IllegalStateException> { bindTo(proxy, incoming) }
+        assertFalse(proxy.isBound())
+        assertTrue(seen.single().isFailure)
+        val source = createMutableSource(1)
+        bindTo(proxy, source)
+        source.value = 2
+        assertEquals(listOf(1, 2), seen.drop(1).map { it.getOrThrow() })
+    }
+
+    @Test
+    fun `a rejected subscription cannot undo a reentrant successful switch`() {
+        val old = createMutableSource(1)
+        val proxy = createSignal(old, takeOwnership = true)
+        val seen = mutableListOf<Int>()
+        proxy.subscribe { seen.add(it.getOrThrow()) }
+        val winner = createMutableSource(3)
+        val incoming = object : MutableSignal<Int> by createMutableSource(2) {
+            override fun subscribe(listener: SubscribeListener<Int>): UnSubscriber {
+                bindTo(proxy, winner)
+                error("subscription refused")
+            }
+        }
+
+        assertFailsWith<IllegalStateException> { bindTo(proxy, incoming) }
+        assertSame(winner, proxy.currentSignal())
+        assertTrue(old.isClosed)
+        winner.value = 4
+        assertEquals(listOf(1, 3, 4), seen)
+        proxy.close()
+        assertTrue(winner.isClosed)
+        assertFalse(incoming.isClosed)
+    }
+
+    @Test
+    fun `close during subscription releases the prepared edge without taking ownership`() {
+        val old = createMutableSource(1)
+        val proxy = createSignal(old, takeOwnership = true)
+        proxy.subscribe { }
+        val source = createMutableSource(2)
+        val incoming = object : MutableSignal<Int> by source {
+            override fun subscribe(listener: SubscribeListener<Int>): UnSubscriber {
+                val cancel = source.subscribe(listener)
+                proxy.close()
+                return cancel
+            }
+        }
+
+        bindTo(proxy, incoming)
+        assertTrue(proxy.isClosed)
+        assertNull(proxy.currentSignal())
+        assertTrue(old.isClosed)
+        assertFalse(source.hasObservers)
+        assertFalse(incoming.isClosed)
+    }
+
+    private class FaultyCleanup(
+        private val backing: MutableSignal<Int> = DefaultMutableSignal(1)
+    ) : MutableSignal<Int> by backing {
+        val disconnectFailure = IllegalStateException("disconnect")
+        val closeFailure = IllegalStateException("close")
+
+        override fun subscribe(listener: SubscribeListener<Int>): UnSubscriber {
+            val cancel = backing.subscribe(listener)
+            return {
+                cancel()
+                throw disconnectFailure
+            }
+        }
+
+        override fun close() {
+            backing.close()
+            throw closeFailure
+        }
+    }
+
+    @Test
+    fun `failed cleanup leaves the new binding live and closes the old source`() {
+        val old = FaultyCleanup()
+        val proxy = createSignal(old, takeOwnership = true)
+        val seen = mutableListOf<Int>()
+        proxy.subscribe { seen.add(it.getOrThrow()) }
+        val incoming = createMutableSource(2)
+
+        val failure = assertFails { bindTo(proxy, incoming) }
+        assertSame(old.disconnectFailure, failure)
+        assertSame(old.closeFailure, failure.suppressedExceptions.single())
+        assertTrue(old.isClosed)
+        assertSame(incoming, proxy.currentSignal())
+        incoming.value = 3
+        assertEquals(listOf(1, 2, 3), seen)
+        proxy.close()
+        assertTrue(incoming.isClosed)
+    }
+
+    @Test
+    fun `close attempts both disconnection and owned closure exactly once`() {
+        val old = FaultyCleanup()
+        val proxy = createSignal(old, takeOwnership = true)
+        proxy.subscribe { }
+
+        val failure = assertFails { proxy.close() }
+        assertSame(old.disconnectFailure, failure)
+        assertSame(old.closeFailure, failure.suppressedExceptions.single())
+        proxy.close()
+        assertTrue(proxy.isClosed)
+        assertNull(proxy.currentSignal())
+        assertTrue(old.isClosed)
+    }
+
+    @Test
+    fun `display never reads the source`() {
+        val source = object : MutableSignal<Int> by createMutableSource(1) {
+            override var value: Int
+                get() = error("unexpected read")
+                set(value) = error("unexpected write")
+        }
+        val proxy = createSignal(source)
+        assertTrue(proxy.toString().contains("isBound=true"))
+        proxy.close()
+        assertTrue(proxy.toString().contains("isClosed=true"))
+    }
+
     // ==================== takeOwnership tests ====================
 
     @Test
@@ -142,10 +296,10 @@ abstract class AbstractBindableSignalTest<S : Signal<Int>> {
     @Test
     fun `isBound returns correct state`() {
         val signal = createUnboundSignal()
-        assertFalse(isBound(signal))
+        assertFalse(signal.isBound())
 
         bindTo(signal, createMutableSource(10))
-        assertTrue(isBound(signal))
+        assertTrue(signal.isBound())
     }
 
     @Test
@@ -153,13 +307,13 @@ abstract class AbstractBindableSignalTest<S : Signal<Int>> {
         val source = createMutableSource(10)
         val signal = createSignal(source)
 
-        assertSame(source, currentSignal(signal))
+        assertSame(source, signal.currentSignal())
     }
 
     @Test
     fun `currentSignal returns null when not bound`() {
         val signal = createUnboundSignal()
-        assertNull(currentSignal(signal))
+        assertNull(signal.currentSignal())
     }
 
     // ==================== Circular binding detection tests ====================

@@ -8,139 +8,62 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
 
 jobs:
-  jvm:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
-
-      - name: Build & test JVM
-        run: ./gradlew jvmTest
-
-  js:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Test JS
-        run: ./gradlew jsTest
-
-  wasmJs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Test WasmJS
-        run: ./gradlew wasmJsTest
-
-  wasmWasi:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Test WasmWASI
-        run: ./gradlew wasmWasiTest
-
-  native:
+  test:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            task: linuxX64Test
-          - os: macos-latest
-            task: macosX64Test
-          - os: macos-latest
-            task: macosArm64Test
-          - os: macos-latest
-            task: iosSimulatorArm64Test
-          - os: windows-latest
-            task: mingwX64Test
+          - name: jvm
+            os: ubuntu-latest
+            tasks: jvmTest jvmApiCheck checkBindingTypes
+          - name: js
+            os: ubuntu-latest
+            tasks: jsTest
+          - name: wasmJs
+            os: ubuntu-latest
+            tasks: wasmJsTest
+          - name: wasmWasi
+            os: ubuntu-latest
+            tasks: wasmWasiTest
+          - name: native (ubuntu-latest, linuxX64Test)
+            os: ubuntu-latest
+            tasks: linuxX64Test
+          - name: native (macos-latest, macosX64Test)
+            os: macos-latest
+            tasks: linkDebugTestMacosX64
+          - name: native (macos-latest, macosArm64Test)
+            os: macos-latest
+            tasks: macosArm64Test
+          - name: native (macos-latest, iosSimulatorArm64Test)
+            os: macos-latest
+            tasks: iosSimulatorArm64Test
+          - name: native (windows-latest, mingwX64Test)
+            os: windows-latest
+            tasks: mingwX64Test
+          - name: Compile native (cross-compilation)
+            os: macos-latest
+            tasks: linkDebugTestIosArm64 dokkaGenerate
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/setup
 
-      - name: Cache Kotlin/Native compiler
-        uses: actions/cache@v4
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: konan-${{ runner.os }}-
+      - name: Run ${{ matrix.tasks }}
+        run: ./gradlew --dependency-verification strict --no-build-cache ${{ matrix.tasks }}
 
-      - name: Test ${{ matrix.task }}
-        run: ./gradlew ${{ matrix.task }}
-
-  native-compile:
-    name: Compile native (cross-compilation)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Cache Kotlin/Native compiler
-        uses: actions/cache@v4
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: konan-${{ runner.os }}-
-
-      - name: Compile & link iosArm64 test binary
-        run: ./gradlew linkDebugTestIosArm64
+      # Gradle skips macosX64Test on Apple Silicon even when Rosetta is available.
+      - name: Run the Intel test binary
+        if: matrix.tasks == 'linkDebugTestMacosX64'
+        run: arch -x86_64 build/bin/macosX64/debugTest/test.kexe

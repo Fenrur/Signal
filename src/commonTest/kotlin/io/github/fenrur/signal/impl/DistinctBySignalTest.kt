@@ -186,11 +186,12 @@ class DistinctBySignalTest {
     }
 
     @Test
-    fun `toString shows value and state`() {
+    fun `toString shows state without the value`() {
         val source = DefaultMutableSignal(Person(1, "John"))
         val distinct = source.distinctUntilChangedBy { it.id }
 
-        assertTrue(distinct.toString().contains("Person"))
+        assertFalse(distinct.toString().contains("Person"))
+        assertTrue(distinct.toString().contains("isClosed=false"))
         assertTrue(distinct.toString().contains("DistinctBySignal"))
     }
 }

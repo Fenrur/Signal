@@ -1,5 +1,6 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class MutableStateFlowSignal<T>(
     private val stateFlow: MutableStateFlow<T>,
     scope: CoroutineScope
-) : MutableSignal<T>, SourceSignalNode {
+) : MutableSignal<T>, SourceSignalNode, CloseObservable {
     private val signal = StateFlowSignal(stateFlow, scope)
 
     internal fun snapshot(): Snapshot<T> = signal.snapshot()
@@ -42,10 +43,12 @@ class MutableStateFlowSignal<T>(
         }
     }
 
+    override fun onClose(listener: () -> Unit): UnSubscriber = signal.onClose(listener)
+
     override fun subscribe(listener: SubscribeListener<T>): UnSubscriber = signal.subscribe(listener)
     override fun addTarget(target: DirtyMarkable) = signal.addTarget(target)
     override fun removeTarget(target: DirtyMarkable) = signal.removeTarget(target)
     override fun close() = signal.close()
 
-    override fun toString(): String = "MutableStateFlowSignal(value=$value, version=$version, isClosed=$isClosed)"
+    override fun toString(): String = "MutableStateFlowSignal(isClosed=$isClosed)"
 }
