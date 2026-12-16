@@ -14,6 +14,18 @@ class FilteredSignalTest : AbstractSignalTest<Signal<Int>>() {
     // ==================== FilteredSignal-specific tests ====================
 
     @Test
+    fun `a generic filter retains its seed until a value matches`() {
+        val source = DefaultMutableSignal(0)
+        val filtered = FilteredSignal(source) { it > 1 }
+        val values = mutableListOf<Int>()
+        filtered.subscribe { values.add(it.getOrThrow()) }
+        source.value = 1
+        source.value = 2
+        source.value = 0
+        assertEquals(listOf(0, 2), values)
+    }
+
+    @Test
     fun `filtered signal returns initial value when predicate matches`() {
         val source = DefaultMutableSignal(10)
         val filtered = FilteredSignal(source) { it > 5 }

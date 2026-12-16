@@ -4,69 +4,14 @@ import kotlin.concurrent.atomics.*
 import kotlin.jvm.JvmStatic
 
 /**
- * Core infrastructure for glitch-free signal propagation.
- *
- * ## Architecture Overview
- *
- * This implements a push-pull model inspired by Preact Signals that guarantees
- * glitch-free reactive updates. The key insight is to separate notification
- * (push) from computation (pull).
- *
- * ## Push-Pull Model
- *
- * ### PUSH Phase (Invalidation)
- *
- * When a source signal changes:
- * 1. Mark all direct dependents as DIRTY
- * 2. Propagate MAYBE_DIRTY to indirect dependents
- * 3. Schedule effects for listener notification
- * 4. Do NOT compute new values yet
- *
- * ### PULL Phase (Validation)
- *
- * When reading a derived signal's value:
- * 1. Check if flag is CLEAN → return cached value
- * 2. If MAYBE_DIRTY → validate source versions, upgrade to DIRTY if changed
- * 3. If DIRTY → recompute value, update cache, set CLEAN
- * 4. Version tracking prevents unnecessary recomputation
- *
- * ## Signal Flags
- *
- * - **CLEAN**: Cached value is up-to-date, can be returned immediately
- * - **DIRTY**: A direct dependency has changed, must recompute
- * - **MAYBE_DIRTY**: An indirect dependency may have changed, must validate
- *
- * ## Why This Works
- *
- * Consider a diamond pattern: A → B → D and A → C → D
- *
- * When A changes:
- * 1. PUSH: B and C are marked DIRTY, D is marked MAYBE_DIRTY (via B and C)
- * 2. Effect scheduled for D's listeners
- * 3. When effect runs, D.value is read (PULL)
- * 4. D validates: checks if B or C actually changed
- * 5. D recomputes once with consistent B and C values
- * 6. D's listeners receive exactly one notification
- *
- * ## Batching
- *
- * Multiple signal updates can be grouped into a batch:
- * - Effects are queued during the batch
- * - Effects execute only when the outermost batch ends
- * - Listeners see the final consistent state, not intermediate states
- *
- * ## Thread-Safety
- *
- * - All operations use atomic primitives (AtomicInt, ConcurrentQueue)
- * - No blocking synchronization avoids deadlocks
- * - Effects are executed serially to prevent reentrancy issues
+ * A process-wide notification queue. Writes mark dependents during a batch.
+ * The single consumer pauses whenever a batch opens, including while a
+ * previously scheduled effect is running. Nested writes enqueue more work.
+ * Explicit reads are immediate and are not transactional.
  */
 object SignalGraph {
 
-    /**
-     * Global version counter. Incremented whenever any MutableSignal changes.
-     * Used for quick staleness detection without traversing the dependency graph.
-     */
+    /** A hint for detecting writes during an optimistic validation pass. */
     @JvmStatic
     val globalVersion = AtomicLong(0L)
 
@@ -101,20 +46,20 @@ object SignalGraph {
      * val b = mutableSignalOf(10)
      * val c = combine(a, b) { x, y -> x + y }
      * val emissions = mutableListOf<Int>()
-     * c.subscribe { emissions.add(it) }
+     * c.subscribe { r -> r.onSuccess { emissions.add(it) } }
      *
      * batch {
      *     a.value = 2
      *     b.value = 20
      * }
-     * // emissions contains only [22], not [12, 22]
+     * // emissions contains [11, 22]
      * ```
      *
      * @param block the code to execute within the batch
      * @return the result of the block
      */
     @JvmStatic
-    fun <T> batch(block: () -> T): T {
+    inline fun <T> batch(crossinline block: () -> T): T {
         startBatch()
         try {
             return block()
@@ -153,35 +98,35 @@ object SignalGraph {
      */
     @JvmStatic
     fun scheduleEffect(effect: EffectNode) {
-        if (isInBatch()) {
-            // Only add if not already pending
-            if (effect.markPending()) {
-                pendingEffects.offer(effect)
-            }
-        } else {
-            // Execute immediately if not in batch
-            effect.execute()
-        }
+        if (effect.markPending()) pendingEffects.offer(effect)
+        if (!isInBatch()) flushEffects()
     }
 
-    /**
-     * Flushes all pending effects after a batch ends.
-     */
-    @JvmStatic
     private fun flushEffects() {
-        if (!isFlushing.compareAndSet(false, true)) return
-        try {
-            while (true) {
-                val effect = pendingEffects.poll() ?: break
-                effect.execute()
+        // Recheck after releasing the consumer. A producer racing with an
+        // empty poll may have seen isFlushing and left its work to us.
+        var failure: Throwable? = null
+        while (!isInBatch() && isFlushing.compareAndSet(false, true)) {
+            try {
+                while (!isInBatch()) {
+                    val effect = pendingEffects.poll() ?: break
+                    if (isInBatch()) {
+                        pendingEffects.offer(effect)
+                        break
+                    }
+                    try {
+                        effect.execute()
+                    } catch (error: Throwable) {
+                        // Surface unexpected failures only after independent work has run.
+                        if (failure == null) failure = error else failure.addSuppressed(error)
+                    }
+                }
+            } finally {
+                isFlushing.store(false)
             }
-        } finally {
-            isFlushing.store(false)
+            if (!pendingEffects.isNotEmpty()) break
         }
-        // Re-check: effects may have been added between the last poll() and store(false)
-        if (pendingEffects.isNotEmpty()) {
-            flushEffects()
-        }
+        failure?.let { throw it }
     }
 
     /**
@@ -250,4 +195,4 @@ interface SourceSignalNode {
 /**
  * Top-level batch function for convenient access.
  */
-fun <T> batch(block: () -> T): T = SignalGraph.batch(block)
+inline fun <T> batch(crossinline block: () -> T): T = SignalGraph.batch(block)

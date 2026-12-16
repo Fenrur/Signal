@@ -605,8 +605,8 @@ class ComprehensiveThreadSafetyTest {
     @Test
     fun `concurrent - filterNotNull operator thread safety`() = repeat(5) {
         val source = DefaultMutableSignal<Int?>(0)
-        val filtered = source.filterNotNull()
-        val emissions = CopyOnWriteArrayList<Int>()
+        val filtered: Signal<*> = source.filterNotNull()
+        val emissions = CopyOnWriteArrayList<Any?>()
 
         filtered.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
@@ -643,8 +643,8 @@ class ComprehensiveThreadSafetyTest {
     @Test
     fun `concurrent - filterIsInstance operator thread safety`() = repeat(5) {
         val source = DefaultMutableSignal<Any>("init")
-        val filtered = source.filterIsInstance<String>()
-        val emissions = CopyOnWriteArrayList<String>()
+        val filtered: Signal<*> = source.filterIsInstance<String>()
+        val emissions = CopyOnWriteArrayList<Any?>()
 
         filtered.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()

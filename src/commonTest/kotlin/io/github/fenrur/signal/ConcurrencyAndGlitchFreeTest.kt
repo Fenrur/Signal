@@ -832,7 +832,6 @@ class ConcurrencyAndGlitchFreeTest {
     // NUMERIC OPERATOR EDGE CASES
     // =========================================================================
 
-    @Ignore
     @Test
     fun `numeric operators - division by zero handling`() {
         val numerator = mutableSignalOf(10)
@@ -841,16 +840,8 @@ class ConcurrencyAndGlitchFreeTest {
 
         assertEquals(5, result.value)
 
-        // Division by zero behavior is platform-dependent:
-        // JVM/Native: throws ArithmeticException
-        // Wasm: throws RuntimeError (trap)
-        // JS: returns Infinity (no exception)
         denominator.value = 0
-        try {
-            result.value
-        } catch (_: Throwable) {
-            // Expected on JVM/Native/Wasm
-        }
+        assertFailsWith<ArithmeticException> { result.value }
 
         // Recovery: set back to non-zero
         denominator.value = 5

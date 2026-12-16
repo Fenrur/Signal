@@ -6,6 +6,21 @@ import kotlin.test.*
 class MapNotNullSignalTest {
 
     @Test
+    fun `a failed transform followed by null preserves the last successful result`() {
+        val source = DefaultMutableSignal(1)
+        val mapped = source.mapNotNull {
+            check(it >= 0)
+            if (it == 0) null else it.toString()
+        }
+        source.value = -1
+        assertFailsWith<IllegalStateException> { mapped.value }
+        source.value = 0
+        assertEquals("1", mapped.value)
+        source.value = 2
+        assertEquals("2", mapped.value)
+    }
+
+    @Test
     fun `mapNotNull signal returns transformed initial value`() {
         val source = DefaultMutableSignal(10)
         val mapped = source.mapNotNull { it * 2 }

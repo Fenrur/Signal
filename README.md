@@ -5,7 +5,7 @@
 [![Kotlin](https://img.shields.io/badge/kotlin-2.1.20-blue.svg?logo=kotlin)](http://kotlinlang.org)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A lightweight, glitch-free reactive signal library for Kotlin Multiplatform, inspired by [SolidJS signals](https://www.solidjs.com/docs/latest/api#createsignal) and Kotlin StateFlow.
+A reactive signal library for Kotlin Multiplatform, inspired by [SolidJS signals](https://www.solidjs.com/docs/latest/api#createsignal) and Kotlin StateFlow.
 
 ### Platforms
 
@@ -31,15 +31,15 @@ count.value = 5
 
 ## Features
 
-- **Glitch-free propagation** -- derived signals never observe inconsistent intermediate values, even in diamond dependency graphs
-- **Thread-safe** -- all signal implementations are safe for concurrent reads, writes, and subscriptions
-- **Rich operator library** -- 60+ built-in operators: map, filter, combine, flatMap, scan, boolean, numeric, string, collection, and more
+- **Glitch-free propagation** — shared inputs are sampled once per validation pass, including in diamonds
+- **Thread safety** — atomic updates and serialized delivery per subscription
+- **[Operators by type](OPERATORS.md)** — transformations, collections, numbers, arrays, text, time and Java types
 - **Batching** -- group multiple signal updates together to defer notifications and avoid intermediate states
 - **Bindable signals** -- dynamically switch the source signal at runtime with automatic circular binding detection
 - **Property delegates** -- use signals as Kotlin `by` delegates for seamless integration
 - **Coroutines Flow interop** -- bidirectional conversion between Signal and `StateFlow` / `MutableStateFlow`
 - **Reactive Streams interop** -- convert to/from `org.reactivestreams.Publisher` (JVM)
-- **Zero mandatory dependencies** -- only `kotlinx-coroutines-core` for Flow/StateFlow interop
+- **Dependencies** — Kotlin standard library and `kotlinx-coroutines-core` at runtime. Reactive Streams is optional on JVM.
 
 ## Table of Contents
 
@@ -52,7 +52,7 @@ count.value = 5
 - [Operators](#operators)
   - [Transformation](#transformation) | [Filtering](#filtering) | [Combination](#combination)
   - [Boolean](#boolean) | [Numeric](#numeric) | [Comparison](#comparison)
-  - [String](#string) | [Collection](#collection-list) | [Utility](#utility)
+  - [String](#string) | [Collections](#collections) | [Utility](#utility)
   - [MutableSignal Modifiers](#mutablesignal-modifiers)
 - [Batching](#batching)
 - [Glitch-Free Semantics](#glitch-free-semantics)
@@ -63,6 +63,8 @@ count.value = 5
 
 ## Installation
 
+The examples below target version 4.0.0. Until it is published, use a local build to try the new API.
+
 ### Kotlin Multiplatform
 
 ```kotlin
@@ -71,7 +73,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                implementation("io.github.fenrur:signal:3.0.1")
+                implementation("io.github.fenrur:signal:4.0.0")
             }
         }
     }
@@ -82,7 +84,7 @@ kotlin {
 
 ```kotlin
 dependencies {
-    implementation("io.github.fenrur:signal-jvm:3.0.1")
+    implementation("io.github.fenrur:signal-jvm:4.0.0")
 }
 ```
 
@@ -92,9 +94,17 @@ dependencies {
 <dependency>
     <groupId>io.github.fenrur</groupId>
     <artifactId>signal-jvm</artifactId>
-    <version>3.0.1</version>
+    <version>4.0.0</version>
 </dependency>
 ```
+
+## Migrating from 3.0.1
+
+- `BindableSignal<T>` is invariant. To widen the type, expose a read-only `Signal<Any>`. Keep the original typed reference for `bindTo`. Recompile consumers that use the implementation classes or their protected methods.
+- `signalOf` creates an immutable signal. Use `mutableSignalOf` for a writable binding.
+- `filterNotNull` and `filterIsInstance` require a valid initial value. Both throw `IllegalStateException` otherwise. Use `orDefault` when a nullable source needs a fallback.
+- `runningReduce` now counts the first value once. For the input 10 followed by 5, addition yields 10 followed by 15. Use `source.scan(source.value, accumulator)` to preserve the previous double seed.
+- Integer division and remainder by zero raise `ArithmeticException` on all targets. A nonzero divisor allows the derived signal to recover.
 
 ## Core Concepts
 
@@ -281,6 +291,8 @@ b.bindTo(a) // Throws IllegalStateException: "Circular binding detected"
 
 ## Operators
 
+The [operator index](OPERATORS.md) links each Kotlin and Java type to its implementation and tests. All imports stay in the same Kotlin package. Java callers can continue to use the common `SignalExtensions` facade.
+
 ```kotlin
 import io.github.fenrur.signal.operators.*
 ```
@@ -322,21 +334,26 @@ val sum = count.scan(0) { acc, value -> acc + value }
 val changes = count.pairwise() // Pair(oldValue, newValue)
 ```
 
+`scan`, `runningReduce` and `pairwise` operate on observed state changes. For a sum seeded with zero and a source that changes from 1 to 2 to 3, an active subscriber sees 1, 3 and 6. With no observers or reads between writes, the next read returns 4. Subscribe before writing if each separate update must contribute. A batch or concurrent writes can coalesce updates.
+
 ### Filtering
 
 | Operator | Description |
 |----------|-------------|
-| `filter { }` | Filter values matching predicate |
+| `filter { }` | Keep the initial seed, then the last value matching the predicate |
 | `filterNotNull()` | Filter out null values |
 | `filterIsInstance<T>()` | Filter by type |
 | `distinctUntilChangedBy { }` | Only emit when key changes |
 | `distinctUntilChanged()` | No-op (signals are already distinct) |
 
 ```kotlin
-val items = mutableSignalOf<Any?>(null)
+val items = mutableSignalOf<Any?>("initial")
 
 val nonNull = items.filterNotNull()
 val strings = items.filterIsInstance<String>()
+items.value = 42
+check(nonNull.value == 42)
+check(strings.value == "initial")
 ```
 
 ### Combination
@@ -344,8 +361,8 @@ val strings = items.filterIsInstance<String>()
 | Operator | Description |
 |----------|-------------|
 | `combine(a, b) { }` | Combine 2-6 signals |
-| `zip(other)` | Combine into Pair |
-| `zip(b, c)` | Combine into Triple |
+| `zip(a, b)` | Combine into Pair |
+| `zip(a, b, c)` | Combine into Triple |
 | `withLatestFrom(other) { }` | Combine with latest from other (only emits on source change) |
 | `combineAll(...)` | Combine multiple signals into List |
 | `List<Signal<T>>.combineAll()` | Extension for list of signals |
@@ -359,12 +376,14 @@ val c = mutableSignalOf(3)
 val sum = combine(a, b, c) { x, y, z -> x + y + z }
 
 // Combine into tuple
-val pair = a.zip(b) // Signal<Pair<Int, Int>>
-val triple = a.zip(b, c) // Signal<Triple<Int, Int, Int>>
+val pair = zip(a, b) // Signal<Pair<Int, Int>>
+val triple = zip(a, b, c) // Signal<Triple<Int, Int, Int>>
 
 // Sample latest
 val sampled = a.withLatestFrom(b) { x, y -> x + y }
 ```
+
+`withLatestFrom` samples both values for explicit reads and new subscribers. Only changes to the primary signal trigger notifications. A secondary update alone leaves existing subscribers untouched.
 
 ### Boolean
 
@@ -408,12 +427,14 @@ val remainder = a % b // Signal<Int> = 1
 val clamped = a.coerceIn(mutableSignalOf(0), mutableSignalOf(5)) // 5
 ```
 
+Numeric operators accept both fixed values and signals of the same type. The [numeric reference](OPERATORS.md#numbers-and-booleans) explains small integer promotion and unsigned arithmetic.
+
 ### Comparison
 
 | Operator | Description |
 |----------|-------------|
-| `gt(other)` | Greater than |
-| `lt(other)` | Less than |
+| `gt(other)` / `gte(other)` | Greater than / greater than or equal to |
+| `lt(other)` / `lte(other)` | Less than / less than or equal to |
 | `eq(other)` | Equal |
 | `neq(other)` | Not equal |
 
@@ -445,7 +466,7 @@ val length = name.length()          // 8
 val valid = name.trim().isNotEmpty() // true
 ```
 
-### Collection (List)
+### Collections
 
 | Operator | Description |
 |----------|-------------|
@@ -456,6 +477,10 @@ val valid = name.trim().isNotEmpty() // true
 | `sorted()` / `sortedDescending()` / `sortedBy { }` | Sorting |
 | `reversed()` / `take(n)` / `drop(n)` / `distinct()` | Slicing |
 | `joinToString()` | Join to string |
+| `groupBy { }` / `sumOf { }` / `fold(initial) { }` | Group and aggregate iterables |
+| `union` / `intersect` / `subtract` | Combine sets |
+| `map[key]` / `containsKey(key)` / `mapValues { }` | Observe map entries |
+| `orEmpty()` | Use an empty collection for a missing value |
 
 ```kotlin
 val items = mutableSignalOf(listOf(3, 1, 4, 1, 5))
@@ -467,6 +492,24 @@ val unique = items.distinct()               // [3, 1, 4, 5]
 val doubled = items.mapList { it * 2 }      // [6, 2, 8, 2, 10]
 val csv = items.joinToString(", ")          // "3, 1, 4, 1, 5"
 ```
+
+Both operands can be reactive. The following example tracks changes to the set of members and to the selected key.
+
+```kotlin
+val members = mutableSignalOf(setOf("Alice", "Bob"))
+val available = mutableSignalOf(setOf("Bob", "Cara"))
+val online = members intersect available
+val scores = mutableSignalOf(mapOf("Alice" to 10, "Bob" to 20))
+val selected = mutableSignalOf("Bob")
+val score = scores[selected].orDefault(0)
+
+members.add("Cara")
+selected.value = "Alice"
+check(online.value == setOf("Bob", "Cara"))
+check(score.value == 10)
+```
+
+See the [collection files and tests](OPERATORS.md#collections-and-sequences) for indexed edits, sequences and operations shared by lists and sets.
 
 ### Utility
 
@@ -494,7 +537,8 @@ val debugged = name.log("Name changed")
 | `increment(by)` / `decrement(by)` | Increment/decrement number |
 | `append(suffix)` / `prepend(prefix)` / `clear()` | String mutations |
 | `add(element)` / `addAll(elements)` / `remove(element)` / `removeAt(index)` / `clearList()` | List mutations |
-| `clearSet()` | Clear set |
+| `clear()` | Clear a collection or map |
+| `add(element)` / `toggle(element)` / `clearSet()` | Set mutations |
 | `put(key, value)` / `remove(key)` / `clearMap()` | Map mutations |
 
 ```kotlin
@@ -518,7 +562,9 @@ cache.remove("a")    // {}
 
 ## Batching
 
-Group multiple signal updates together to defer notifications until the batch completes. This prevents intermediate states and reduces unnecessary recomputations.
+`batch` defers change notifications until the outermost batch completes. Multiple writes to the same signal share one pending notification. A subscription created inside the block still receives its initial value immediately.
+
+The queue is shared. Overlapping batches can delay each other's notifications. Writes take effect immediately, so explicit reads inside the block see the current state. The block does not provide transaction isolation or rollback. Pending updates are flushed even if the block throws.
 
 ```kotlin
 val firstName = mutableSignalOf("John")
@@ -578,11 +624,7 @@ println(result) // "Operation completed"
 
 ## Glitch-Free Semantics
 
-This library implements a push-pull model that guarantees **glitch-free** behavior:
-
-- **No intermediate states** -- derived signals never observe inconsistent intermediate values
-- **Diamond pattern safety** -- in dependency graphs like `c = combine(a.map{}, b.map{})`, derived signals receive exactly one notification per source update
-- **Consistent snapshots** -- subscribers always see a consistent view of the signal graph
+Writes mark dependent signals for validation. A read samples each shared input once, evaluates its dependents and checks the versions before publishing a result. In a diamond, both branches use the same source revision. Equal results suppress duplicate callbacks. A transformation error is delivered as `Result.failure` and a later successful input can recover.
 
 ```kotlin
 val source = mutableSignalOf(1)
@@ -606,7 +648,7 @@ source.value = 2
 Convert between Signal and Kotlin Flow (all platforms):
 
 ```kotlin
-// Add Coroutines as a dependency (not included transitively)
+// The runtime dependency is transitive. Declare it directly to use its types at compile time.
 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
 ```
 
@@ -615,9 +657,9 @@ implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
 val signal = mutableSignalOf(0)
 val flow: Flow<Int> = signal.asFlow()
 
-// StateFlow -> Signal (bidirectional sync)
-val stateFlow: StateFlow<Int> = someStateFlow
-val signal: Signal<Int> = stateFlow.asSignal(scope)
+// StateFlow -> read-only Signal
+val stateFlow: StateFlow<Int> = MutableStateFlow(0)
+val readOnly: Signal<Int> = stateFlow.asSignal(scope)
 
 // MutableStateFlow -> MutableSignal (bidirectional sync)
 val mutableStateFlow = MutableStateFlow(100)
@@ -628,6 +670,8 @@ mutableSignal.value = 200       // Updates mutableStateFlow
 mutableStateFlow.value = 300    // Notifies signal subscribers
 ```
 
+A StateFlow adapter collects while it has observers. Reading the adapter can publish an external change before the collector resumes. After `close()` the adapter retains its last published value and stops collecting.
+
 ### Reactive Streams (JVM only)
 
 ```kotlin
@@ -637,11 +681,13 @@ implementation("org.reactivestreams:reactive-streams:1.0.4")
 
 ```kotlin
 // Signal -> Publisher
-val publisher: Publisher<String> = signal.asReactiveStreamsPublisher()
+val publisher: Publisher<Int> = mutableSignalOf(0).asReactiveStreamsPublisher()
 
 // Publisher -> Signal
-val signal: Signal<Int> = somePublisher.asSignal(initial = 0)
+val signal: Signal<Int> = publisher.asSignal(initial = 0)
 ```
+
+The first positive request receives the current state. Later changes without demand are dropped. Nulls and failures terminate the subscription. A signal has no close callback, so the publisher checks closure at subscription and on subsequent requests.
 
 ### Java Flow (JDK 9+, JVM only)
 
@@ -652,7 +698,9 @@ val signal = jdkPublisher.asJdkPublisher(initial = 0)
 
 ## Thread Safety
 
-All signal implementations are thread-safe. Subscriptions, value reads, and value writes can be performed concurrently from multiple threads without additional synchronization.
+Use `update { it + 1 }` for atomic read-modify-write operations. Keep transforms pure because a concurrent write can cause a retry. Use `onEach` for side effects. It runs once for the initial value and each changed value observed by that operator. Each subscription serializes callbacks, and the delivering thread may vary. Concurrent writes can coalesce into the latest result. Separate `.value` reads are independent. Use `combine` for related inputs.
+
+JVM listener lists and stream adapters use synchronization. No lock-free guarantee is made. Cancellation and `close()` release subscriptions, but a callback already in progress may finish. Protect mutable objects stored inside a signal separately.
 
 ## Contributing
 

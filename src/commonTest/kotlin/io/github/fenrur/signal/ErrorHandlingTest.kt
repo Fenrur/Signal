@@ -440,7 +440,6 @@ class ErrorHandlingTest {
         assertFalse(values.contains(3))
     }
 
-    @Ignore
     @Test
     fun `multiple listeners can unsubscribe themselves concurrently`() {
         val source = DefaultMutableSignal(0)

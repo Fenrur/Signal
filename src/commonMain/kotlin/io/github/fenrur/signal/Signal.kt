@@ -12,43 +12,27 @@ import kotlin.reflect.KProperty
  * - Used as Kotlin property delegates
  * - Closed when no longer needed
  *
- * ## Thread-Safety Guarantees
+ * ## Reading and observing state
  *
- * All signal implementations in this library are fully thread-safe:
+ * A validation pass reuses the same input snapshot on every path of a diamond.
+ * Each subscriber receives the current result followed by distinct results.
+ * Updates made during [batch] or overlapping writes may coalesce. Separate
+ * property reads can observe different revisions. Use a combined signal for
+ * values that must be evaluated together.
  *
- * - **Atomic reads**: Reading [value] is always atomic and returns a consistent value
- * - **Concurrent subscriptions**: Multiple threads can subscribe/unsubscribe simultaneously
- * - **Lock-free**: No blocking synchronization is used, avoiding deadlocks
- * - **Listener isolation**: An exception in one listener does not affect other listeners
+ * Concurrent registration, cancellation and writes are supported. Each
+ * subscription serializes its own callbacks. There is no thread affinity or
+ * lock-free guarantee. Keep transformations pure as validation can retry.
  *
- * ## Glitch-Free Semantics
+ * ## Failures and closure
  *
- * This library implements a push-pull model that guarantees glitch-free behavior:
+ * A failed computation throws on read and is delivered as [Result.failure]
+ * to observers. A later successful result can recover. A listener throwing
+ * during initial delivery cancels that subscription and propagates to the
+ * caller. Subsequent listener failures are isolated from other subscribers.
  *
- * - Derived signals (e.g., from `map`, `combine`) never observe inconsistent intermediate states
- * - In diamond dependency patterns, derived signals receive exactly one notification per source update
- * - Batch updates (via [io.github.fenrur.signal.batch]) group multiple source changes into a single consistent update
- *
- * ## Exception Handling
- *
- * - Exceptions thrown by listeners during [subscribe] propagate to the caller
- * - Exceptions thrown by listeners during subsequent notifications are caught and ignored
- * - Computed signals catch transformation exceptions and propagate them via `Result.failure()`
- *
- * ## Close Semantics
- *
- * The [close] method provides **best-effort** cleanup under concurrent access. Because the
- * library uses lock-free algorithms for performance, `close()` provides eventual cleanup
- * rather than instant synchronization. Specifically:
- *
- * - **Listeners**: Listeners added concurrently with `close()` may still receive one notification
- * - **Mutable values**: Values set concurrently with `close()` on [MutableSignal][io.github.fenrur.signal.MutableSignal] may still propagate
- * - **Targets**: Targets added concurrently with `close()` may still receive dirty marks
- * - **Reads**: Value/version reads may briefly observe a stale pairing during concurrent close
- *
- * This is a deliberate design choice: the library prioritizes lock-free performance,
- * accepting that `close()` guarantees all resources are eventually released but does
- * not provide an instantaneous synchronization barrier.
+ * [close] detaches upstream subscriptions and stops new delivery. A callback
+ * already in flight can finish. Closing does not wait for concurrent writers.
  *
  * @param T the type of value held by the signal
  */

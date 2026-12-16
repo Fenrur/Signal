@@ -12,6 +12,21 @@ class PairwiseSignalTest {
     // ==================== PairwiseSignal-specific tests ====================
 
     @Test
+    fun `pairwise keeps the previous pair for an unchanged batch result`() {
+        val source = DefaultMutableSignal<Int?>(null)
+        val pairs = source.pairwise()
+        val values = mutableListOf<Pair<Int?, Int?>>()
+        pairs.subscribe { values.add(it.getOrThrow()) }
+        source.value = 1
+        batch {
+            source.value = 2
+            source.value = 1
+        }
+        source.value = null
+        assertEquals(listOf(null to null, null to 1, 1 to null), values)
+    }
+
+    @Test
     fun `pairwise signal returns initial pair of same value`() {
         val source = DefaultMutableSignal(10)
         val pairwise = source.pairwise()

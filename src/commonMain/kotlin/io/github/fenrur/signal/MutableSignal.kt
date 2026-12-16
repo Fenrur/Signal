@@ -11,20 +11,13 @@ import kotlin.reflect.KProperty
  * - Be updated atomically via [update]
  * - Be used as a read-write Kotlin property delegate
  *
- * ## Thread-Safety Guarantees
+ * ## Concurrent updates
  *
- * All write operations are fully thread-safe:
- *
- * - **Atomic writes**: Setting [value] is atomic and uses compare-and-set internally
- * - **Atomic updates**: [update] uses a CAS loop to ensure thread-safe read-modify-write
- * - **Concurrent writes**: Multiple threads can write simultaneously without corruption
- * - **No lost updates**: The [update] function guarantees no updates are lost under contention
- *
- * ## Notification Semantics
- *
- * - Setting the same value does not trigger notifications (equality check)
- * - Subscribers receive the final consistent state after each write
- * - Derived signals are updated atomically in the dependency graph
+ * [update] atomically applies a read-modify-write operation. Its transform
+ * can be evaluated more than once under contention and should have no side
+ * effects. Reading [value] and assigning it separately does not form an
+ * atomic update. Equal values do not trigger notifications. Concurrent
+ * changes and changes inside [batch] can share a single notification.
  *
  * ## Example
  *

@@ -12,4 +12,10 @@ actual class CopyOnWriteArrayList<E> actual constructor() : AbstractMutableList<
     actual override fun removeAt(index: Int): E = delegate.removeAt(index)
 
     actual override fun set(index: Int, element: E): E = delegate.set(index, element)
+
+    // A listener can unsubscribe itself while callbacks are being dispatched.
+    actual override fun iterator(): MutableIterator<E> = ArrayList(delegate).iterator()
+
+    actual override fun remove(element: E): Boolean = delegate.remove(element)
+    actual override fun clear() = delegate.clear()
 }

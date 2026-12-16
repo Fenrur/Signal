@@ -20,7 +20,7 @@ import kotlin.jvm.JvmName
  * @return a read-only signal
  */
 fun <T> signalOf(initial: T): Signal<T> =
-    DefaultMutableSignal(initial)
+    DefaultSignal(initial)
 
 /**
  * Creates a [io.github.fenrur.signal.MutableSignal] with the given initial value.
@@ -183,4 +183,4 @@ fun <T> MutableStateFlow<T>.asSignal(scope: CoroutineScope): MutableStateFlowSig
  * @param block the code to execute within the batch
  * @return the result of the block
  */
-fun <T> batch(block: () -> T): T = SignalGraph.batch(block)
+inline fun <T> batch(crossinline block: () -> T): T = SignalGraph.batch(block)

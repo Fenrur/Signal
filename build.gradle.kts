@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.github.fenrur"
-version = System.getenv("VERSION") ?: "3.0.1"
+version = System.getenv("VERSION") ?: "4.0.0"
 
 repositories {
     mavenCentral()
@@ -27,11 +27,13 @@ kotlin {
         nodejs()
     }
 
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
         browser()
         nodejs()
     }
 
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmWasi {
         nodejs()
     }
@@ -56,7 +58,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                // Kotlin Coroutines Flow is optional at runtime but needed for StateFlowSignal compilation
+                // Flow integration is part of the library and is published as a runtime dependency.
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
             }
         }
@@ -79,6 +81,7 @@ kotlin {
             dependencies {
                 implementation(kotlin("test-junit5"))
                 implementation("org.reactivestreams:reactive-streams:1.0.4")
+                implementation("org.reactivestreams:reactive-streams-tck:1.0.4")
             }
         }
 

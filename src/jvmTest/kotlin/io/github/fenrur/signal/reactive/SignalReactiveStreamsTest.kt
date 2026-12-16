@@ -91,19 +91,16 @@ class SignalReactiveStreamsTest {
         })
 
         // First value should be received
-        Thread.sleep(50)
         assertEquals(listOf(1), receivedValues)
 
         // Change value but no more requested
         signal.value = 2
-        Thread.sleep(50)
         assertEquals(listOf(1), receivedValues) // Still only 1
 
         // Request more
         subscriptionRef.get().request(1)
         signal.value = 3
-        Thread.sleep(50)
-        assertTrue(receivedValues.contains(3))
+        assertEquals(listOf(1, 3), receivedValues)
     }
 
     @Test
@@ -115,41 +112,41 @@ class SignalReactiveStreamsTest {
         val values = mutableListOf<Int>()
         signal.subscribe { it.onSuccess { v -> values.add(v) } }
 
-        Thread.sleep(50) // Wait for publisher to emit
+        assertEquals(listOf(0, 42), values)
         assertEquals(42, signal.value)
     }
 
     @Test
     fun `Publisher asSignal with initial value`() {
-        val publisher = delayedSinglePublisher(100, 100) // Delayed emission
+        val publisher = asyncPublisher(listOf(100))
         val signal = publisher.asSignal(initial = 0)
 
         // Initial value is available immediately (before publisher emits)
         assertEquals(0, signal.value)
 
         // Subscribe to trigger lazy subscription to publisher
-        val values = mutableListOf<Int>()
-        signal.subscribe { it.onSuccess { v -> values.add(v) } }
-
-        Thread.sleep(200) // Wait for publisher to emit
+        val received = CountDownLatch(1)
+        signal.subscribe { if (it.getOrNull() == 100) received.countDown() }
+        assertTrue(received.await(5, TimeUnit.SECONDS))
         assertEquals(100, signal.value)
     }
 
     @Test
     fun `Publisher asSignal notifies subscribers`() {
-        val publisher = delayedPublisher(listOf(1, 2, 3))
+        val publisher = asyncPublisher(listOf(1, 2, 3))
         val signal = publisher.asSignal(initial = 0)
 
         val values = mutableListOf<Int>()
+        val received = CountDownLatch(4)
         signal.subscribe {
-            it.onSuccess { v -> values.add(v) }
+            it.onSuccess { v ->
+                values.add(v)
+                received.countDown()
+            }
         }
 
-        Thread.sleep(200)
-        assertTrue(values.contains(0))
-        assertTrue(values.contains(1))
-        assertTrue(values.contains(2))
-        assertTrue(values.contains(3))
+        assertTrue(received.await(5, TimeUnit.SECONDS))
+        assertEquals(listOf(0, 1, 2, 3), values)
     }
 
     private fun <T> simplePublisher(value: T): Publisher<T> = Publisher { subscriber ->
@@ -161,26 +158,12 @@ class SignalReactiveStreamsTest {
         })
     }
 
-    private fun <T> delayedPublisher(values: List<T>): Publisher<T> = Publisher { subscriber ->
+    private fun <T> asyncPublisher(values: List<T>): Publisher<T> = Publisher { subscriber ->
         subscriber.onSubscribe(object : Subscription {
             override fun request(n: Long) {
                 Thread {
-                    values.forEach { value ->
-                        Thread.sleep(20)
-                        subscriber.onNext(value)
-                    }
-                }.start()
-            }
-            override fun cancel() {}
-        })
-    }
-
-    private fun <T> delayedSinglePublisher(value: T, delayMs: Long): Publisher<T> = Publisher { subscriber ->
-        subscriber.onSubscribe(object : Subscription {
-            override fun request(n: Long) {
-                Thread {
-                    Thread.sleep(delayMs)
-                    subscriber.onNext(value)
+                    values.forEach(subscriber::onNext)
+                    subscriber.onComplete()
                 }.start()
             }
             override fun cancel() {}

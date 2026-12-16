@@ -1,5 +1,7 @@
 package io.github.fenrur.signal
 
+import io.github.fenrur.signal.impl.dependsOn
+
 /**
  * A [io.github.fenrur.signal.Signal] that can bind to another Signal.
  *
@@ -7,9 +9,9 @@ package io.github.fenrur.signal
  * - Switch the underlying signal at runtime
  * - Optionally take ownership of bound signals (closing them when this signal closes)
  *
- * @param T the type of value held by the signal
+ * @param T the exact value type accepted by [bindTo]. Use [Signal] for a covariant view.
  */
-interface BindableSignal<out T> : Signal<T> {
+interface BindableSignal<T> : Signal<T> {
 
     /**
      * Binds this signal to a new underlying signal.
@@ -20,7 +22,7 @@ interface BindableSignal<out T> : Signal<T> {
      *
      * @param newSignal the new signal to bind to
      */
-    fun bindTo(newSignal: Signal<@UnsafeVariance T>)
+    fun bindTo(newSignal: Signal<T>)
 
     /**
      * Returns the currently bound signal.
@@ -44,19 +46,7 @@ interface BindableSignal<out T> : Signal<T> {
          * @param target the signal that [source] would bind to
          * @return true if binding would create a cycle, false otherwise
          */
-        fun <T> wouldCreateCycle(source: BindableSignal<T>, target: Signal<T>): Boolean {
-            val visited = mutableSetOf<Signal<*>>()
-            visited.add(source)
-
-            var current: Signal<*>? = target
-            while (current != null) {
-                if (current in visited) {
-                    return true
-                }
-                visited.add(current)
-                current = (current as? BindableSignal<*>)?.currentSignal()
-            }
-            return false
-        }
+        fun <T> wouldCreateCycle(source: BindableSignal<T>, target: Signal<T>): Boolean =
+            dependsOn(target, source)
     }
 }

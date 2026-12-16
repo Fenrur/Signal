@@ -221,8 +221,8 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         assertTrue(doneLatch.await(30000))
 
         // Final state should be consistent
-        val finalAbc = abc.value
-        assertTrue(finalAbc >= 0)
+        assertEquals(a.value + 2 * b.value + c.value, abc.value)
+        assertEquals(abc.value, emissions.last())
     }
 
     @Test
@@ -263,6 +263,7 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         // Final state should be consistent
         assertEquals(a.value + b.value, sum.value)
+        assertEquals(sum.value, emissions.last())
     }
 
     // =========================================================================
@@ -522,6 +523,7 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         //
         val source = mutableSignalOf(0)
         val derived = source.map { it * 2 }
+        val pair = combine(source, derived) { a, b -> a to b }
 
         val threads = 4
         val checks = 1000
@@ -545,14 +547,12 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         repeat(threads) {
             testThread {
                 try {
-                    while (running.load()) {
-                        source.value
-                        val d = derived.value
-                        // d should always be even
-                        if (d % 2 != 0) {
-                            inconsistencies.incrementAndFetch()
-                        }
-                    }
+                    do {
+                        val (input, output) = pair.value
+                        if (output != 2 * input) inconsistencies.incrementAndFetch()
+                    } while (running.load())
+                } catch (_: Throwable) {
+                    inconsistencies.incrementAndFetch()
                 } finally {
                     doneLatch.countDown()
                 }
@@ -569,7 +569,6 @@ class ConcurrencyAndGlitchFreeThreadingTest {
     // High load scenarios
     // =========================================================================
 
-    @Ignore
     @Test
     fun `stress - many signals combined`() = repeat(3) {
         //   s0  s1  s2  ...  s9
@@ -586,7 +585,7 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         //            sum
         //
         val signals = (0 until 10).map { mutableSignalOf(0) }
-        val combined = signals.map { it as Signal<Int> }.combineAll()
+        val combined = signals.combineAll()
         val sum = combined.map { it.sum() }
 
         val emissions = CopyOnWriteArrayList<Int>()
@@ -596,7 +595,7 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val updates = 100
         val doneLatch = TestCountDownLatch(threads)
 
-        signals.forEachIndexed { index, signal ->
+        signals.forEach { signal ->
             testThread {
                 try {
                     repeat(updates) { i ->

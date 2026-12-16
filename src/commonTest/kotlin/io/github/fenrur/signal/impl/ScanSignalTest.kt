@@ -9,6 +9,55 @@ import kotlin.test.*
 class ScanSignalTest {
 
     @Test
+    fun `a failed accumulation does not replace the previous successful input`() {
+        val source = DefaultMutableSignal(1)
+        val sum = source.scan(0) { acc, next ->
+            check(next >= 0)
+            acc + next
+        }
+        source.value = -1
+        assertFailsWith<IllegalStateException> { sum.value }
+        source.value = 1
+        assertEquals(1, sum.value)
+        source.value = 3
+        assertEquals(4, sum.value)
+    }
+
+    @Test
+    fun `unobserved scan samples the latest value on each read`() {
+        val source = DefaultMutableSignal(1)
+        val lazy = source.scan(0) { acc, value -> acc + value }
+        val active = source.scan(0) { acc, value -> acc + value }
+        val unsubscribe = active.subscribe { }
+
+        source.value = 2
+        source.value = 3
+        assertEquals(4, lazy.value)
+        assertEquals(4, lazy.value)
+        assertEquals(6, active.value)
+        unsubscribe()
+
+        source.value = 4
+        source.value = 5
+        assertEquals(11, active.value)
+    }
+
+    @Test
+    fun `scan does not accumulate a batch that returns to the previous input`() {
+        val source = DefaultMutableSignal(1)
+        val sum = source.scan(0) { acc, value -> acc + value }
+        val values = mutableListOf<Int>()
+        sum.subscribe { values.add(it.getOrThrow()) }
+
+        batch {
+            source.value = 2
+            source.value = 1
+        }
+        source.value = 3
+        assertEquals(listOf(1, 4), values)
+    }
+
+    @Test
     fun `scan signal applies accumulator to initial value`() {
         val source = DefaultMutableSignal(10)
         val scan = source.scan(0) { acc, value -> acc + value }

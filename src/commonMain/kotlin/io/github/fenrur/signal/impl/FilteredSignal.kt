@@ -1,16 +1,10 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.Signal
-import kotlin.concurrent.atomics.*
 
 /**
- * A [io.github.fenrur.signal.Signal] that filters values based on a predicate, with glitch-free semantics.
- *
- * When the predicate returns false, the signal retains its previous matching value.
- *
- * @param T the type of values
- * @param source the source signal
- * @param predicate filter condition
+ * Starts with the source value and keeps the last accepted value thereafter.
+ * The initial value is a seed even when it does not match [predicate].
  */
 class FilteredSignal<T>(
     private val source: Signal<T>,
@@ -19,23 +13,13 @@ class FilteredSignal<T>(
 
     override val sources: List<Signal<*>> = listOf(source)
 
-    private val lastSourceVersion = AtomicLong(-1L)
-
-    override val cachedValue: AtomicReference<T> = AtomicReference(source.value)
-
     init {
-        lastSourceVersion.store(getVersion(source))
+        initialize()
     }
 
-    override fun computeValue(): T {
-        val current = source.value
-        return if (predicate(current)) current else cachedValue.load()
-    }
-
-    override fun hasSourcesChanged(): Boolean = getVersion(source) != lastSourceVersion.load()
-
-    override fun updateSourceVersions() {
-        lastSourceVersion.store(getVersion(source))
+    override fun Calculation<T>.computeValue(): T {
+        val current = read(source)
+        return if (!hasPreviousValue || predicate(current)) current else previousValue
     }
 
     override fun toString(): String = "FilteredSignal(value=$value, isClosed=$isClosed)"

@@ -8,6 +8,21 @@ class DistinctBySignalTest {
     data class Person(val id: Int, val name: String)
 
     @Test
+    fun `a failed selection preserves the last value and its nullable key`() {
+        val source = DefaultMutableSignal(0)
+        val distinct = source.distinctUntilChangedBy {
+            check(it >= 0)
+            it.takeIf { number -> number > 1 }
+        }
+        source.value = -1
+        assertFailsWith<IllegalStateException> { distinct.value }
+        source.value = 1
+        assertEquals(0, distinct.value)
+        source.value = 2
+        assertEquals(2, distinct.value)
+    }
+
+    @Test
     fun `distinctBy signal returns initial value`() {
         val source = DefaultMutableSignal(Person(1, "John"))
         val distinct = source.distinctUntilChangedBy { it.id }

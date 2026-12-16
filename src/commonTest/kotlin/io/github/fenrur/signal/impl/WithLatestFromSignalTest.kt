@@ -1,9 +1,70 @@
 package io.github.fenrur.signal.impl
 
+import io.github.fenrur.signal.bindableSignalOf
+import io.github.fenrur.signal.operators.map
 import io.github.fenrur.signal.operators.withLatestFrom
 import kotlin.test.*
 
 class WithLatestFromSignalTest {
+
+    @Test
+    fun `a return to the original sample only notifies the late subscriber`() {
+        val primary = DefaultMutableSignal(1)
+        val secondary = DefaultMutableSignal(10)
+        val sum = primary.withLatestFrom(secondary) { a, b -> a + b }
+        val first = mutableListOf<Int>()
+        val second = mutableListOf<Int>()
+        sum.subscribe { first.add(it.getOrThrow()) }
+        secondary.value = 20
+        sum.subscribe { second.add(it.getOrThrow()) }
+        primary.value = -9
+        assertEquals(listOf(11), first)
+        assertEquals(listOf(21, 11), second)
+    }
+
+
+    @Test
+    fun `a late subscriber samples both inputs without changing earlier deliveries`() {
+        val primary = DefaultMutableSignal(1)
+        val secondary = DefaultMutableSignal(10)
+        val combined = primary.withLatestFrom(secondary)
+        val first = mutableListOf<Pair<Int, Int>>()
+        val second = mutableListOf<Pair<Int, Int>>()
+        combined.subscribe { first.add(it.getOrThrow()) }
+        secondary.value = 20
+        combined.subscribe { second.add(it.getOrThrow()) }
+        primary.value = 2
+        assertEquals(listOf(1 to 10, 2 to 20), first)
+        assertEquals(listOf(1 to 20, 2 to 20), second)
+    }
+
+    @Test
+    fun `a sampled input cannot be rebound to the result`() {
+        val primary = DefaultMutableSignal(1)
+        val secondary = bindableSignalOf(initialValue = 2)
+        val result = primary.withLatestFrom(secondary) { a, b -> a + b }
+
+        assertFailsWith<IllegalStateException> { secondary.bindTo(result) }
+        assertEquals(3, result.value)
+    }
+
+    @Test
+    fun `fresh reads do not trigger emissions when the derived primary is unchanged`() {
+        val input = DefaultMutableSignal(1)
+        val primary = input.map { it % 2 }
+        val other = DefaultMutableSignal(10)
+        val combined = primary.withLatestFrom(other)
+        val values = mutableListOf<Pair<Int, Int>>()
+        combined.subscribe { values.add(it.getOrThrow()) }
+
+        other.value = 20
+        assertEquals(1 to 20, combined.value)
+        input.value = 3
+        assertEquals(listOf(1 to 10), values)
+
+        input.value = 4
+        assertEquals(listOf(1 to 10, 0 to 20), values)
+    }
 
     @Test
     fun `withLatestFrom signal returns combined initial value`() {

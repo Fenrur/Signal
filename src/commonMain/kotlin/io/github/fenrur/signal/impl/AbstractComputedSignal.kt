@@ -3,274 +3,273 @@ package io.github.fenrur.signal.impl
 import io.github.fenrur.signal.Signal
 import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
-import kotlin.concurrent.atomics.*
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 
 /**
- * Abstract base class for computed signals with glitch-free semantics.
- *
- * Provides all the common infrastructure:
- * - Push-pull validation model
- * - Lazy subscription management
- * - Version tracking for change detection
- * - Effect scheduling for subscriber notifications
- * - Exception handling for compute functions
- *
- * Subclasses only need to implement [computeValue] and [sources].
- *
- * ## Thread-Safety
- *
- * All operations are thread-safe using atomic operations. No blocking
- * synchronization is used to avoid deadlocks.
- *
- * ## Exception Handling
- *
- * If [computeValue] throws an exception:
- * 1. The exception is stored and rethrown on subsequent value reads
- * 2. Listeners are notified via Result.failure()
- * 3. The cached value is preserved (last known good value)
- * 4. When the source changes, computation is retried
- *
- * @param R the type of value held by this signal
+ * Push invalidates observers. Pull captures the inputs once, then publishes
+ * their versions, result and accumulator state in one compare-and-set.
+ * A failed computation is also a revision, so recovery is always observable.
  */
-abstract class AbstractComputedSignal<R> : Signal<R>,
-    ComputedSignalNode {
-
-    // Signal state
-    protected val listeners = CopyOnWriteArrayList<SubscribeListener<R>>()
-    protected val closed = AtomicBoolean(false)
-    protected val subscribed = AtomicBoolean(false)
-    protected val unsubscribers = AtomicReference<List<UnSubscriber>>(emptyList())
-
-    /**
-     * Stores the last exception thrown by [computeValue].
-     * Cleared when computation succeeds or sources change.
-     */
-    protected val lastComputeError = AtomicReference<Throwable?>(null)
-
-    // Glitch-free infrastructure
-    protected val flag = AtomicReference(SignalFlag.CLEAN)
-    protected val _version = AtomicLong(1L)
-    override val version: Long get() = _version.load()
-    protected val targets = CopyOnWriteArrayList<DirtyMarkable>()
-    protected val lastNotifiedVersion = AtomicLong(-1L)
-
-    // Cached value
-    protected abstract val cachedValue: AtomicReference<R>
-
-    /**
-     * The source signals this computed signal depends on.
-     */
+abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode {
     protected abstract val sources: List<Signal<*>>
+    protected abstract fun Calculation<R>.computeValue(): R
 
-    /**
-     * Computes the current value. Called during validation when dirty.
-     * @return the computed value
-     */
-    protected abstract fun computeValue(): R
+    internal class Input(val signal: Signal<*>, val snapshot: Snapshot<*>) {
+        fun matches(other: Input): Boolean =
+            signal === other.signal && snapshot.version == other.snapshot.version &&
+                (signal is SourceSignalNode || signal is ComputedSignalNode ||
+                    snapshot.result == other.snapshot.result)
+    }
 
-    /**
-     * Checks if sources have changed since last computation.
-     * @return true if any source has changed
-     */
-    protected abstract fun hasSourcesChanged(): Boolean
+    internal class Success<T>(val value: T, val inputs: List<Input>)
 
-    /**
-     * Updates the source version tracking after computation.
-     */
-    protected abstract fun updateSourceVersions()
+    /** Values captured for this calculation, including the last successful step. */
+    protected class Calculation<T> internal constructor(
+        private val inputs: List<Input>,
+        private val previous: Success<T>?,
+        private val pass: ReadPass
+    ) {
+        val inputCount: Int get() = inputs.size
+        val hasPreviousValue: Boolean get() = previous != null
+        val previousValue: T get() = checkNotNull(previous).value
+
+        @Suppress("UNCHECKED_CAST")
+        fun <V> readAt(index: Int): V = inputs[index].snapshot.result.getOrThrow() as V
+
+        fun <V> read(source: Signal<V>): V = readAt(inputs.indexOfFirst { it.signal === source })
+
+        /** Read a non-triggering dependency in the same pass as the triggering inputs. */
+        internal fun <V> sample(source: Signal<V>): V = pass.read(source).result.getOrThrow()
+
+        @Suppress("UNCHECKED_CAST")
+        fun <V> previousInput(source: Signal<V>): V =
+            checkNotNull(previous).inputs.first { it.signal === source }.snapshot.result.getOrThrow() as V
+    }
+
+    private class Cache<T>(
+        val inputs: List<Input>?,
+        val output: Snapshot<T>,
+        val success: Success<T>?
+    )
+
+    private val cache = AtomicReference<Cache<R>?>(null)
+    private val listeners = ListenerList<R>()
+    private val targets = CopyOnWriteArrayList<DirtyMarkable>()
+    private val closed = AtomicBoolean(false)
+    private val dirty = AtomicBoolean(false)
+    private val connections = AtomicReference<Connections?>(null)
+
+    override val isClosed: Boolean get() = closed.load()
+    override val version: Long get() = cache.load()?.output?.version ?: 0L
+    override val value: R get() = ReadPass.sample(this).result.getOrThrow()
+    override fun validateAndGet(): Any? = ReadPass.sample(this).result.getOrThrow()
+
+    protected fun initialize() {
+        ReadPass.sample(this).result.getOrThrow()
+    }
+
+    // A sampled signal may give a late subscriber a different initial value.
+    // In that case equality must be decided by each listener's own cursor.
+    protected open val perListenerEquality: Boolean get() = false
+    protected open fun initialValue(result: Result<R>): Result<R> = result
+
+    // Speculative calculations may race or retry. Only the reader that actually
+    // publishes a changed value can run the corresponding external action.
+    internal open fun afterPublish(value: R) {}
+
+    internal open fun inputs(pass: ReadPass): List<Signal<*>> = sources
+    internal open val dependencies: List<Signal<*>> get() = sources
+
+    /** Break references to an old binding and invalidate any read still using it. */
+    protected fun invalidateInputs() {
+        while (true) {
+            val old = cache.load() ?: return
+            val output = Snapshot(old.output.version + 1, old.output.result)
+            if (cache.compareAndSet(old, Cache(null, output, null))) return
+        }
+    }
+
+    internal fun evaluate(pass: ReadPass): Snapshot<R> {
+        // Clear before reading. An invalidation during compute must schedule
+        // a follow-up, and cannot be overwritten by finishing this calculation.
+        dirty.store(false)
+        val old = cache.load()
+        val inputs = inputs(pass).map { Input(it, pass.read(it)) }
+        if (old?.inputs != null && old.inputs.size == inputs.size &&
+            inputs.indices.all { inputs[it].matches(old.inputs[it]) }
+        ) return old.output
+
+        pass.checkStable()
+        val result = try {
+            Result.success(Calculation(inputs, old?.success, pass).computeValue())
+        } catch (retry: ReadPass.Retry) {
+            throw retry
+        } catch (error: Throwable) {
+            Result.failure(error)
+        }
+        pass.checkStable()
+        val output = if (!perListenerEquality && old != null && result == old.output.result) old.output
+        else Snapshot((old?.output?.version ?: 0L) + 1, result)
+        val success = if (result.isSuccess) Success(result.getOrThrow(), inputs) else old?.success
+        val next = Cache(inputs, output, success)
+        if (!cache.compareAndSet(old, next)) throw ReadPass.Retry()
+        if (result.isSuccess && output !== old?.output) {
+            try {
+                afterPublish(result.getOrThrow())
+            } catch (error: Throwable) {
+                val failure = Snapshot<R>(output.version + 1, Result.failure(error))
+                if (!cache.compareAndSet(next, Cache(inputs, failure, old?.success))) throw ReadPass.Retry()
+                return failure
+            }
+        }
+        return output
+    }
 
     private val listenerEffect = object : EffectNode {
         private val pending = AtomicBoolean(false)
-
         override fun markPending(): Boolean = pending.compareAndSet(false, true)
 
         override fun execute() {
             pending.store(false)
-            if (!closed.load() && listeners.isNotEmpty()) {
-                try {
-                    val currentValue = this@AbstractComputedSignal.value
-                    val currentVersion = _version.load()
-                    if (lastNotifiedVersion.exchange(currentVersion) != currentVersion) {
-                        notifyAllValue(listeners, currentValue)
-                    }
-                } catch (e: Throwable) {
-                    // Notify listeners of the computation error
-                    notifyAllError(listeners, e)
-                }
+            if (isClosed || listeners.isEmpty) return
+            val epoch = SignalGraph.globalVersion.load()
+            val snapshot = try {
+                ReadPass.sample(this@AbstractComputedSignal)
+            } catch (error: Throwable) {
+                reportError(error)
+                return
+            }
+            if (SignalGraph.isInBatch() || epoch != SignalGraph.globalVersion.load()) {
+                SignalGraph.scheduleEffect(this)
+            } else {
+                listeners.emit(snapshot)
             }
         }
     }
-
-    protected fun ensureSubscribed() {
-        if (subscribed.compareAndSet(false, true)) {
-            // Register as target of all sources
-            sources.forEach { source ->
-                when (source) {
-                    is SourceSignalNode -> source.addTarget(this)
-                    is ComputedSignalNode -> source.addTarget(this)
-                }
-            }
-
-            // Subscribe to sources for error propagation
-            val unsubs = sources.map { source ->
-                source.subscribe { result ->
-                    if (closed.load()) return@subscribe
-                    result.onFailure { ex ->
-                        notifyAllError(
-                            listeners,
-                            ex
-                        )
-                    }
-                }
-            }
-            unsubscribers.store(unsubs)
-
-            // Race 4 post-check: if close() ran during registration, undo
-            if (closed.load()) {
-                sources.forEach { source ->
-                    when (source) {
-                        is SourceSignalNode -> source.removeTarget(this)
-                        is ComputedSignalNode -> source.removeTarget(this)
-                    }
-                }
-                unsubscribers.exchange(emptyList()).forEach { it.invoke() }
-            }
-        }
-    }
-
-    protected fun maybeUnsubscribe() {
-        if (listeners.isEmpty() && targets.isEmpty() && subscribed.compareAndSet(true, false)) {
-            sources.forEach { source ->
-                when (source) {
-                    is SourceSignalNode -> source.removeTarget(this)
-                    is ComputedSignalNode -> source.removeTarget(this)
-                }
-            }
-            unsubscribers.exchange(emptyList()).forEach { it.invoke() }
-
-            // Race 5 post-check: if listeners/targets were added during cleanup, re-subscribe
-            if ((listeners.isNotEmpty() || targets.isNotEmpty()) && !closed.load()) {
-                ensureSubscribed()
-            }
-        }
-    }
-
-    protected fun getVersion(signal: Signal<*>): Long = when (signal) {
-        is SourceSignalNode -> signal.version
-        is ComputedSignalNode -> {
-            signal.validateAndGet()
-            signal.version
-        }
-        else -> SignalGraph.globalVersion.load()
-    }
-
-    protected open fun validateAndGetTyped(): R {
-        // Check for stored error and rethrow if present
-        lastComputeError.load()?.let { error ->
-            // Only rethrow if we haven't had a source change
-            if (!hasSourcesChanged()) {
-                throw error
-            }
-            // Source changed, clear error and retry
-            lastComputeError.store(null)
-        }
-
-        when (flag.load()) {
-            SignalFlag.CLEAN -> {
-                if (!hasSourcesChanged()) {
-                    return cachedValue.load()
-                }
-            }
-            SignalFlag.MAYBE_DIRTY -> {
-                if (hasSourcesChanged()) {
-                    flag.store(SignalFlag.DIRTY)
-                } else {
-                    flag.store(SignalFlag.CLEAN)
-                    return cachedValue.load()
-                }
-            }
-            SignalFlag.DIRTY -> {}
-        }
-
-        // Recompute with exception handling
-        val newValue = try {
-            computeValue()
-        } catch (e: Throwable) {
-            // Store error for subsequent reads
-            lastComputeError.store(e)
-            // Update source versions so we don't keep retrying with same input
-            updateSourceVersions()
-            flag.store(SignalFlag.CLEAN)
-            // Rethrow - listeners are notified through the effect mechanism
-            throw e
-        }
-
-        val oldValue = cachedValue.load()
-        updateSourceVersions()
-
-        if (oldValue != newValue) {
-            cachedValue.store(newValue)
-            _version.incrementAndFetch()
-        }
-
-        flag.store(SignalFlag.CLEAN)
-        return newValue
-    }
-
-    override val isClosed: Boolean get() = closed.load()
-
-    override val value: R get() = validateAndGetTyped()
-
-    override fun validateAndGet(): Any? = validateAndGetTyped()
 
     override fun markDirty() {
-        if (flag.exchange(SignalFlag.DIRTY) == SignalFlag.CLEAN) {
-            targets.forEach { it.markMaybeDirty() }
-            if (listeners.isNotEmpty()) SignalGraph.scheduleEffect(listenerEffect)
+        if (!isClosed && dirty.compareAndSet(false, true)) {
+            for (target in targets) target.markMaybeDirty()
+            if (!listeners.isEmpty) SignalGraph.scheduleEffect(listenerEffect)
         }
     }
 
-    override fun markMaybeDirty() {
-        // Use CAS to atomically transition CLEAN -> MAYBE_DIRTY
-        // This prevents redundant propagation if multiple threads call concurrently
-        if (flag.compareAndSet(SignalFlag.CLEAN, SignalFlag.MAYBE_DIRTY)) {
-            targets.forEach { it.markMaybeDirty() }
-            if (listeners.isNotEmpty()) SignalGraph.scheduleEffect(listenerEffect)
+    override fun markMaybeDirty() = markDirty()
+
+    // A write conversion or an external signal can fail independently of a
+    // change in the input values. Notify once, then validate on the next read.
+    protected fun reportError(error: Throwable) {
+        while (true) {
+            val old = cache.load()
+            val failure = Snapshot<R>((old?.output?.version ?: 0L) + 1, Result.failure(error))
+            if (cache.compareAndSet(old, Cache(null, failure, old?.success))) {
+                listeners.emit(failure)
+                return
+            }
+        }
+    }
+
+    private class Connections(val sources: List<Signal<*>>, val remove: List<UnSubscriber>) {
+        fun disconnect() = remove.forEach { it() }
+    }
+
+    private fun connect(source: Signal<*>): UnSubscriber {
+        // A distinct edge for every registration lets a losing CAS undo only
+        // its own work, even during concurrent disconnect/reconnect.
+        val edge = object : DirtyMarkable {
+            override fun markDirty() = this@AbstractComputedSignal.markDirty()
+            override fun markMaybeDirty() = this@AbstractComputedSignal.markMaybeDirty()
+        }
+        return when (source) {
+            is SourceSignalNode -> {
+                source.addTarget(edge)
+                val cancel: UnSubscriber = { source.removeTarget(edge) }
+                cancel
+            }
+            is ComputedSignalNode -> {
+                source.addTarget(edge)
+                val cancel: UnSubscriber = { source.removeTarget(edge) }
+                cancel
+            }
+            else -> {
+                // A public Signal implementation may lack graph internals.
+                val first = AtomicBoolean(true)
+                source.subscribe { result ->
+                    val initial = first.exchange(false)
+                    if (result.isFailure) reportError(checkNotNull(result.exceptionOrNull()))
+                    else if (!initial) batch { markDirty() }
+                }
+            }
+        }
+    }
+
+    /** Reconcile demand and connections without calling outside code under a lock. */
+    protected fun reconcile() {
+        while (true) {
+            val old = connections.load()
+            val wanted = if (isClosed || (listeners.isEmpty && targets.isEmpty())) emptyList() else sources
+            if (old == null && wanted.isEmpty()) return
+            if (old != null && old.sources.size == wanted.size &&
+                wanted.indices.all { old.sources[it] === wanted[it] }
+            ) return
+
+            val removals = mutableListOf<UnSubscriber>()
+            try {
+                for (source in wanted) removals.add(connect(source))
+            } catch (error: Throwable) {
+                removals.forEach { it() }
+                throw error
+            }
+            val next = if (wanted.isEmpty()) null else Connections(wanted, removals)
+            if (connections.compareAndSet(old, next)) old?.disconnect() else next?.disconnect()
+            // Demand may have changed while connecting or disconnecting.
         }
     }
 
     override fun addTarget(target: DirtyMarkable) {
-        targets += target
-        ensureSubscribed()
+        if (isClosed) return
+        targets.add(target)
+        try {
+            if (isClosed) targets.remove(target)
+            reconcile()
+        } catch (error: Throwable) {
+            targets.remove(target)
+            throw error
+        }
     }
 
     override fun removeTarget(target: DirtyMarkable) {
-        targets -= target
-        maybeUnsubscribe()
+        targets.remove(target)
+        reconcile()
     }
 
     override fun subscribe(listener: SubscribeListener<R>): UnSubscriber {
         if (isClosed) return {}
-        ensureSubscribed()
-        listener(Result.success(value))
-        lastNotifiedVersion.store(_version.load())
-        listeners += listener
-        return { listeners -= listener; maybeUnsubscribe() }
+        val cancel = try {
+            listeners.subscribe(listener) {
+                reconcile()
+                if (isClosed) null else {
+                    val current = ReadPass.sample(this)
+                    Snapshot(current.version, initialValue(current.result))
+                }
+            }
+        } catch (error: Throwable) {
+            reconcile()
+            throw error
+        }
+        if (isClosed) cancel()
+        return {
+            cancel()
+            reconcile()
+        }
     }
 
     override fun close() {
         if (closed.compareAndSet(false, true)) {
             listeners.clear()
             targets.clear()
-            if (subscribed.compareAndSet(true, false)) {
-                sources.forEach { source ->
-                    when (source) {
-                        is SourceSignalNode -> source.removeTarget(this)
-                        is ComputedSignalNode -> source.removeTarget(this)
-                    }
-                }
-                unsubscribers.exchange(emptyList()).forEach { it.invoke() }
-            }
+            reconcile()
         }
     }
 }

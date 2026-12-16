@@ -1,7 +1,6 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.Signal
-import kotlin.concurrent.atomics.*
 
 /**
  * A [io.github.fenrur.signal.Signal] that transforms values using a mapping function, with glitch-free semantics.
@@ -18,21 +17,9 @@ class MappedSignal<S, R>(
 
     override val sources: List<Signal<*>> = listOf(source)
 
-    private val lastSourceVersion = AtomicLong(-1L)
+    init { initialize() }
 
-    override val cachedValue: AtomicReference<R> = AtomicReference(transform(source.value))
-
-    init {
-        lastSourceVersion.store(getVersion(source))
-    }
-
-    override fun computeValue(): R = transform(source.value)
-
-    override fun hasSourcesChanged(): Boolean = getVersion(source) != lastSourceVersion.load()
-
-    override fun updateSourceVersions() {
-        lastSourceVersion.store(getVersion(source))
-    }
+    override fun Calculation<R>.computeValue(): R = transform(read(source))
 
     override fun toString(): String = "MappedSignal(value=$value, isClosed=$isClosed)"
 }
