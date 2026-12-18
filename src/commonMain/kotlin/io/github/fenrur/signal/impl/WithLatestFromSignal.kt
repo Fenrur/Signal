@@ -37,11 +37,7 @@ class WithLatestFromSignal<A, B, R>(
     init { initialize() }
 
     internal override fun inputs(pass: ReadPass): List<Signal<*>> {
-        if (hasDemand) {
-            val previous = lastTrigger.load()
-            if (previous == null) lastTrigger.compareAndSet(null, pass.read(source))
-            else pass.watchPrimary(this, previous)
-        }
+        if (hasDemand && lastTrigger.load() == null) lastTrigger.compareAndSet(null, pass.read(source))
         return dependencies
     }
 

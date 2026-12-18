@@ -61,46 +61,27 @@ class OperatorCompositionThreadingTest {
         val chain = combine(a, b) { x, y -> x + y }
             .flatMap { sum -> inner.map { it + sum } }
 
-        val emissions = CopyOnWriteArrayList<Int>()
-        chain.subscribe { r -> r.onSuccess { emissions.add(it) } }
-        emissions.clear()
-
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        testThread {
-            startLatch.await(30000)
-            repeat(50) { i -> a.value = i }
-            doneLatch.countDown()
+        val events = CopyOnWriteArrayList<Result<Int>>()
+        val stop = chain.subscribe { events.add(it) }
+        runConcurrently(4) { worker ->
+            repeat(50) { i ->
+                when (worker) {
+                    0 -> a.value = i
+                    1 -> b.value = i * 10
+                    2 -> inner.value = i * 100
+                    3 -> chain.value
+                }
+            }
         }
 
-        testThread {
-            startLatch.await(30000)
-            repeat(50) { i -> b.value = i * 10 }
-            doneLatch.countDown()
-        }
-
-        testThread {
-            startLatch.await(30000)
-            repeat(50) { i -> inner.value = i * 100 }
-            doneLatch.countDown()
-        }
-
-        testThread {
-            startLatch.await(30000)
-            repeat(50) { chain.value }  // Concurrent reads
-            doneLatch.countDown()
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
-
-        // Chain should still be functional
+        assertEquals(a.value + b.value + inner.value, events.last().getOrThrow())
         a.value = 5
         b.value = 15
         inner.value = 200
-        testSleep(50)
-        assertEquals(220, chain.value)  // 200 + (5 + 15)
+        assertEquals(220, events.last().getOrThrow())
+        assertTrue(events.all { it.isSuccess })
+        assertEquals(220, chain.value)
+        stop()
     }
 
     @Test

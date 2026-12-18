@@ -248,8 +248,23 @@ fun <T, R> Signal<Iterable<T>>.fold(initial: R, operation: (R, T) -> R): Signal<
 fun <T> Signal<Iterable<T>>.reduceOrNull(operation: (T, T) -> T): Signal<T?> =
     map { it.reduceOrNull(operation) }
 
+// The generic Comparable overload orders NaN last. Kotlin's Float and Double
+// minima propagate it. Keep one public signature and evaluate each selector once.
+private inline fun <T, R : Comparable<R>> Iterable<T>.minimumOrNull(selector: (T) -> R): R? {
+    val items = iterator()
+    if (!items.hasNext()) return null
+    var minimum = selector(items.next())
+    while (items.hasNext()) {
+        val next = selector(items.next())
+        if (!minimum.isFloatingNaN() && (next.isFloatingNaN() || minimum > next)) minimum = next
+    }
+    return minimum
+}
+
+private fun Any.isFloatingNaN() = this is Double && isNaN() || this is Float && isNaN()
+
 @JvmName("minOrNullIterable")
-fun <T : Comparable<T>> Signal<Iterable<T>>.minOrNull(): Signal<T?> = map { it.minOrNull() }
+fun <T : Comparable<T>> Signal<Iterable<T>>.minOrNull(): Signal<T?> = map { it.minimumOrNull { item -> item } }
 
 @JvmName("minByOrNullIterable")
 fun <T, R : Comparable<R>> Signal<Iterable<T>>.minByOrNull(selector: (T) -> R): Signal<T?> =
@@ -257,7 +272,7 @@ fun <T, R : Comparable<R>> Signal<Iterable<T>>.minByOrNull(selector: (T) -> R): 
 
 @JvmName("minOfOrNullIterable")
 fun <T, R : Comparable<R>> Signal<Iterable<T>>.minOfOrNull(selector: (T) -> R): Signal<R?> =
-    map { it.minOfOrNull(selector) }
+    map { it.minimumOrNull(selector) }
 
 @JvmName("maxOrNullIterable")
 fun <T : Comparable<T>> Signal<Iterable<T>>.maxOrNull(): Signal<T?> = map { it.maxOrNull() }

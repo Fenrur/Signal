@@ -17,13 +17,16 @@ internal interface RevisionListener<T> {
  * Register before sampling the initial state. Each listener owns its delivery
  * cursor so a new subscription cannot acknowledge another listener's update.
  */
-internal class ListenerList<T> {
+internal class ListenerList<T>(private val onDeferredFailure: () -> Unit = {}) {
     val closeListeners = CloseListeners()
     private val entries = CopyOnWriteArrayList<Entry<T>>()
     val isEmpty: Boolean get() = entries.isEmpty()
 
     fun subscribe(listener: SubscribeListener<T>, initial: (Entry<T>) -> Snapshot<T>?): UnSubscriber {
-        val entry = Entry(listener)
+        val entry = Entry(listener) { failed ->
+            entries.remove(failed)
+            onDeferredFailure()
+        }
         entries.add(entry)
         try {
             entry.start(initial(entry))
@@ -48,7 +51,10 @@ internal class ListenerList<T> {
         closeListeners.finish()
     }
 
-    internal class Entry<T>(val listener: SubscribeListener<T>) {
+    internal class Entry<T>(
+        val listener: SubscribeListener<T>,
+        private val detach: (Entry<T>) -> Unit
+    ) {
         // The initial callback owns delivery until it returns, including during
         // a reentrant write. Producers never wait for user code to complete.
         private val active = AtomicBoolean(true)
@@ -101,8 +107,16 @@ internal class ListenerList<T> {
                         val last = delivered
                         if (last == null || next.version > last.version) {
                             delivered = next
-                            // Subsequent failures are isolated from the other listeners.
-                            runCatching { deliver(last, next) }
+                            try {
+                                deliver(last, next)
+                            } catch (_: Throwable) {
+                                // A deferred first callback cannot throw back through
+                                // subscribe(). Still detach it, even on reentrant writes.
+                                if (last == null) {
+                                    cancel()
+                                    runCatching { detach(this) }
+                                }
+                            }
                         }
                     }
                 } finally {

@@ -23,7 +23,7 @@ jobs:
         include:
           - name: jvm
             os: ubuntu-latest
-            tasks: jvmTest jvmApiCheck checkBindingTypes checkSignalClient
+            tasks: jvmTest jvmApiCheck checkBindingTypes checkSignalClient checkJavaClient
           - name: js
             os: ubuntu-latest
             tasks: jsTest
@@ -41,7 +41,7 @@ jobs:
             tasks: linkDebugTestMacosX64
           - name: native (macos-latest, macosArm64Test)
             os: macos-latest
-            tasks: macosArm64Test
+            tasks: macosArm64Test klibApiCheck -PstrictKlibValidation=true
           - name: native (macos-latest, iosSimulatorArm64Test)
             os: macos-latest
             tasks: iosSimulatorArm64Test

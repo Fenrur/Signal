@@ -27,6 +27,20 @@ fun main() {
     }
     check(first.value == "tea" && dynamic.value == "coffee" && price.value == 6)
 
+    val enabled = mutableSignalOf(true)
+    val left: Signal<Int> = enabled.ifElse(index, -1)
+    val right: Signal<Int> = enabled.ifElse(-1, index)
+    index.value = 0
+    check(left.value == 0 && right.value == -1)
+    enabled.value = false
+    check(left.value == -1 && right.value == 0)
+    val signals = signalOf(listOf<Signal<Int>>(index))
+    check(signals.contains<Signal<Int>>(index).value && signals.indexOf<Signal<Int>>(index).value == 0)
+
+    val readings = signalOf(listOf(1.0, Double.NaN))
+    check(readings.minOrNull().value!!.isNaN())
+    check(readings.minOfOrNull { it }.value!!.isNaN())
+
     val amount = signalOf(BigDecimal.ONE)
     check((amount + BigDecimal.ONE).value == (amount + amount).value)
     val jdk: Signal<String?> = Flow.Publisher<String?> {}.asJdkPublisher(initial = null)

@@ -16,6 +16,15 @@ repositories {
     mavenCentral()
 }
 
+apiValidation {
+    @OptIn(kotlinx.validation.ExperimentalBCVApi::class)
+    klib {
+        enabled = true
+        // The macOS CI job can compile every KLib, including the Apple targets.
+        strictValidation = providers.gradleProperty("strictKlibValidation").orNull.toBoolean()
+    }
+}
+
 kotlin {
     applyDefaultHierarchyTemplate()
 
@@ -181,6 +190,8 @@ val checkOperatorCatalogue by tasks.registering {
         for (match in family.findAll(markdown)) {
             val (source, signatures, cases, test) = match.destructured
             check(listed.add(file(source))) { "Duplicate catalogue entry for $source" }
+            val expectedTest = source.replace("Main/", "Test/").removeSuffix(".kt") + "Test.kt"
+            check(test == expectedTest) { "Expected the test link for $source to point to $expectedTest" }
             check(file(source) in declarations && functions.findAll(file(source).readText()).count() == signatures.toInt()) {
                 "Check the link and signature count for $source"
             }
@@ -211,13 +222,35 @@ val compileSignalClient by tasks.registering(JavaExec::class) {
 val checkSignalClient by tasks.registering(JavaExec::class) {
     group = "verification"
     description = "Compile and run the external Kotlin/JVM 17 client and catalogue sample."
-    dependsOn(compileSignalClient)
-    classpath = files(clientOutput, clientClasspath)
+    val previousClient = providers.gradleProperty("previousClientDir")
+    if (previousClient.isPresent) {
+        // Run bytecode from a previous build, including inlined batch calls.
+        classpath = files(previousClient.get(), clientClasspath)
+    } else {
+        dependsOn(compileSignalClient)
+        classpath = files(clientOutput, clientClasspath)
+    }
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
     mainClass.set("consumer.ClientKt")
 }
 
-tasks.named("check") { dependsOn(checkBindingTypes, checkSignalClient) }
+val javaClientClasspath = files(tasks.named("jvmJar"), configurations.named("jvmRuntimeClasspath"))
+val compileJavaClient by tasks.registering(JavaCompile::class) {
+    source("src/compileTest/JavaClient.java")
+    classpath = javaClientClasspath
+    destinationDirectory.set(layout.buildDirectory.dir("compileTest/java"))
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+}
+
+val checkJavaClient by tasks.registering(JavaExec::class) {
+    group = "verification"
+    description = "Run a Java consumer without optional compile-only dependencies."
+    classpath = files(compileJavaClient, javaClientClasspath)
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    mainClass.set("consumer.JavaClient")
+}
+
+tasks.named("check") { dependsOn(checkBindingTypes, checkSignalClient, checkJavaClient) }
 
 val checkReleaseVersion by tasks.registering {
     group = "verification"
@@ -239,9 +272,22 @@ if (providers.environmentVariable("GITHUB_EVENT_NAME").orNull == "release") {
     tasks.withType<Sign>().configureEach { dependsOn(checkReleaseVersion) }
 }
 
+// The release builder has no credentials. It can only stage the publications
+// locally. A separate runner verifies and signs these files without Gradle.
+val stageRelease = providers.gradleProperty("stageRelease").orNull.toBoolean()
+if (stageRelease) {
+    publishing.repositories.maven {
+        name = "staging"
+        url = layout.buildDirectory.dir("staging").get().asFile.toURI()
+    }
+    tasks.withType<PublishToMavenRepository>().configureEach { dependsOn(checkReleaseVersion) }
+}
+
 mavenPublishing {
-    publishToMavenCentral()
-    signAllPublications()
+    if (!stageRelease) {
+        publishToMavenCentral()
+        signAllPublications()
+    }
     coordinates("io.github.fenrur", "signal", version.toString())
 
     pom {

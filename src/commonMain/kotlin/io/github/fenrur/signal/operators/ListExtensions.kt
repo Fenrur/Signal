@@ -152,10 +152,13 @@ fun <T> MutableSignal<List<T>>.remove(element: T) {
 }
 
 /**
- * Removes element at index from a list signal.
+ * Removes the element at [index]. An invalid index throws [IndexOutOfBoundsException].
  */
 fun <T> MutableSignal<List<T>>.removeAt(index: Int) {
-    update { it.filterIndexed { i, _ -> i != index } }
+    update { list ->
+        list.checkIndex(index)
+        list.toMutableList().apply { removeAt(index) }
+    }
 }
 
 /**

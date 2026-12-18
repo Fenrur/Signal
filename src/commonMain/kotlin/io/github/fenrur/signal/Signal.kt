@@ -27,9 +27,10 @@ import kotlin.reflect.KProperty
  * ## Failures and closure
  *
  * A failed computation throws on read and is delivered as [Result.failure]
- * to observers. A later successful result can recover. A listener throwing
- * during initial delivery cancels that subscription and propagates to the
- * caller. Subsequent listener failures are isolated from other subscribers.
+ * to observers. A later successful result can recover. If the listener throws
+ * on its first delivery, its subscription is cancelled. An immediate failure
+ * propagates to the caller. A deferred failure after [subscribe] returns is
+ * isolated. Subsequent listener failures leave the subscription active.
  *
  * [close] detaches upstream subscriptions and stops new delivery. A callback
  * already in flight can finish. Closing does not wait for concurrent writers.

@@ -1,22 +1,29 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.Signal
-import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.AtomicBoolean
 
 /** Tracks the selected signal independently from whether it has a live subscription. */
 class FlattenSignal<T>(
     private val source: Signal<Signal<T>>
 ) : AbstractComputedSignal<T>() {
     internal override val selector: Signal<*> get() = source
-    // Desired edges and the connections installed by reconcile() are separate.
-    private val wanted = AtomicReference<List<Signal<*>>>(listOf(source))
-
     internal override val standardEdges: Boolean get() = true
-    override val sources: List<Signal<*>>
-        get() = wanted.load()
+    override val sources: List<Signal<*>> = listOf(source)
 
-    internal override val dependencies: List<Signal<*>>
-        get() = listOfNotNull(source, runCatching { source.value }.getOrNull())
+    // The first registration only opens the selector. A read while idle
+    // must never turn a historical selection into a subscription.
+    internal override fun onDemand(installed: List<Signal<*>>?) = installed ?: sources
+
+    private val restoreSelection = object : EffectNode {
+        private val pending = AtomicBoolean(false)
+        override fun markPending() = pending.compareAndSet(false, true)
+
+        override fun execute() {
+            pending.store(false)
+            if (hasDemand && !isClosed) ReadPass.notification(this@FlattenSignal)
+        }
+    }
 
     internal override fun inputs(pass: ReadPass): List<Signal<*>> {
         val candidate = pass.read(source).result.getOrNull()
@@ -25,8 +32,12 @@ class FlattenSignal<T>(
         val inputs = if (cyclic) listOf(source) else listOfNotNull(source, candidate)
         // Never install the circular edge. A switch of any independent
         // selector on the rejected path can make it safe to reconnect.
-        wanted.store(if (cyclic) inputs + selectors.filterNot { dependsOn(it, this) } else inputs)
-        reconcile() // Also retry a previously rejected subscription.
+        val selected = if (cyclic) inputs + selectors.filterNot { dependsOn(it, this, pass = pass) } else inputs
+        pass.checkStable()
+        // The primary may suppress its round trip. Revalidate the final route
+        // independently of whether that primary sends a notification.
+        if (hasDemand) reconcileSelection(selected, restoreSelection)
+        else pass.sampledWhileIdle(this)
         return inputs
     }
 

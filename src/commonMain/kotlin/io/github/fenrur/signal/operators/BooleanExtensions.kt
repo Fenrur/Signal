@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.signalOf
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -68,6 +69,14 @@ fun <T> Signal<Boolean>.ifElse(whenTrue: T, whenFalse: T): Signal<T> =
 /** Subscribe only to the selected branch and switch when the condition changes. */
 fun <T> Signal<Boolean>.ifElse(whenTrue: Signal<T>, whenFalse: Signal<T>): Signal<T> =
     flatMap { if (it) whenTrue else whenFalse }
+
+/** Observe the true branch only while selected. */
+fun <T> Signal<Boolean>.ifElse(whenTrue: Signal<T>, whenFalse: T): Signal<T> =
+    ifElse(whenTrue, signalOf(whenFalse))
+
+/** Observe the false branch only while selected. */
+fun <T> Signal<Boolean>.ifElse(whenTrue: T, whenFalse: Signal<T>): Signal<T> =
+    ifElse(signalOf(whenTrue), whenFalse)
 
 @JvmName("orFalseBoolean")
 fun Signal<Boolean?>.orFalse(): Signal<Boolean> = map { it ?: false }

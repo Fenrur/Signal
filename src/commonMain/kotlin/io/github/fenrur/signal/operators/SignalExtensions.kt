@@ -105,7 +105,8 @@ fun <T> Signal<T>.filter(predicate: (T) -> Boolean): Signal<T> =
     FilteredSignal(this, predicate)
 
 /**
- * Filters values by instance type.
+ * Filters values by runtime type. For a parameterized type such as `List<String>`
+ * validate the elements separately before trusting data from an untyped source.
  *
  * @return signal of values matching the type
  * @throws IllegalStateException if the initial value is not an instance of [R]
@@ -147,16 +148,33 @@ fun <T> Signal<T>.onEach(action: (T) -> Unit): Signal<T> = OnEachSignal(this, ac
 fun <T> Signal<T>.tap(action: (T) -> Unit): Signal<T> = onEach(action)
 
 /**
- * Explicitly print each value for debugging. Use the formatter overload
- * when values may contain sensitive fields.
+ * Explicitly print each value for debugging, including the initial value.
+ * Use the formatter overload when values may contain sensitive fields.
  */
-fun <T> Signal<T>.log(prefix: String = "Signal"): Signal<T> = onEach {
-    println("$prefix: $it")
+fun <T> Signal<T>.log(prefix: String = "Signal"): Signal<T> = log(prefix) { it.toString() }
+
+/** Print one bounded line per result. Only [format] chooses the value's diagnostic text. */
+fun <T> Signal<T>.log(prefix: String = "Signal", format: (T) -> String): Signal<T> = onEach {
+    println("${prefix.logField(128)}: ${format(it).logField(1024)}")
 }
 
-/** Print only the diagnostic text returned by [format]. */
-fun <T> Signal<T>.log(prefix: String = "Signal", format: (T) -> String): Signal<T> = onEach {
-    println("$prefix: ${format(it)}")
+private fun String.logField(limit: Int): String = buildString {
+    for (c in this@logField) {
+        val escaped = when (c) {
+            '\n' -> "\\n"
+            '\r' -> "\\r"
+            '\t' -> "\\t"
+            in '\u0000'..'\u001f', in '\u007f'..'\u009f', '\u2028', '\u2029' ->
+                "\\u" + c.code.toString(16).padStart(4, '0')
+            else -> null
+        }
+        if (length + (escaped?.length ?: 1) > limit) {
+            if (lastOrNull()?.isHighSurrogate() == true) deleteAt(lastIndex)
+            append('…')
+            break
+        }
+        if (escaped == null) append(c) else append(escaped)
+    }
 }
 
 /**

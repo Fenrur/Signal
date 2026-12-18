@@ -654,45 +654,27 @@ class ComprehensiveThreadSafetyTest {
         val inner2 = DefaultMutableSignal(100)
         val outer = DefaultMutableSignal<Signal<Int>>(inner1)
         val flattened = outer.flatten()
-        val emissions = CopyOnWriteArrayList<Int>()
+        val events = CopyOnWriteArrayList<Result<Int>>()
+        val stop = flattened.subscribe { events.add(it) }
 
-        flattened.subscribe { r -> r.onSuccess { emissions.add(it) } }
-        emissions.clear()
-
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Inner signal writers
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    inner1.value = threadId * 100 + i
-                    inner2.value = threadId * 1000 + i
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        // Outer signal switcher
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
+        runConcurrently(4) { worker ->
+            repeat(50) { i ->
+                if (worker < 2) {
+                    inner1.value = worker * 100 + i
+                    inner2.value = worker * 1000 + i
+                } else {
                     outer.value = if (i % 2 == 0) inner1 else inner2
                 }
-                doneLatch.countDown()
             }
         }
 
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
-
-        // Signal should still be functional
+        assertEquals(outer.value.value, events.last().getOrThrow())
         outer.value = inner1
         inner1.value = 999
-        testSleep(50)
+        assertEquals(999, events.last().getOrThrow())
+        assertTrue(events.all { it.isSuccess })
         assertEquals(999, flattened.value)
+        stop()
     }
 
     // =========================================================================

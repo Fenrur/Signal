@@ -451,6 +451,9 @@ class ListExtensionsTest {
     fun `invalid positions never mutate input or invoke the transform`() {
         val x = mutableSignalOf(listOf(1, 2))
         assertFailsWith<IndexOutOfBoundsException> { x[-1] }
+        for (index in listOf(-1, 2, 3)) {
+            assertFailsWith<IndexOutOfBoundsException> { x.removeAt(index) }
+        }
         assertFailsWith<IndexOutOfBoundsException> { x.updateAt(2) { error("must not run") } }
         assertFailsWith<IndexOutOfBoundsException> { x.add(3, 0) }
         assertFailsWith<IndexOutOfBoundsException> { x.addAll(-1, listOf(0)) }

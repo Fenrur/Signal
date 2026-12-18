@@ -278,35 +278,20 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         //   mapped (map * 2)
         //
         val source = mutableSignalOf(0)
-        val computeCount = AtomicInt(0)
-        val mapped = source.map {
-            computeCount.incrementAndFetch()
-            it * 2
+        val mapped = source.map { it * 2 }
+        val events = CopyOnWriteArrayList<Result<Int>>()
+        val stop = mapped.subscribe { events.add(it) }
+        runConcurrently(4) {
+            repeat(100) { i -> source.value = i }
         }
 
-        val emissions = CopyOnWriteArrayList<Int>()
-        mapped.subscribe { it.onSuccess { v -> emissions.add(v) } }
-
-        val threads = 4
-        val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        source.value = i
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
-        }
-
-        assertTrue(doneLatch.await(10000))
-
-        // Value should be consistent
-        assertEquals(source.value * 2, mapped.value)
+        // Verify actual deliveries before a pull can repair a stale cache.
+        assertEquals(198, events.last().getOrThrow())
+        source.value = 100
+        assertEquals(200, events.last().getOrThrow())
+        assertTrue(events.all { it.getOrThrow() % 2 == 0 })
+        assertEquals(200, mapped.value)
+        stop()
     }
 
     @Test
@@ -354,37 +339,19 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val b = mutableSignalOf(0)
         val combined = combine(a, b) { x, y -> x to y }
 
-        val emissions = CopyOnWriteArrayList<Pair<Int, Int>>()
-        combined.subscribe { it.onSuccess { v -> emissions.add(v) } }
-
-        val threads = 4
-        val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads / 2) {
-            testThread {
-                try {
-                    repeat(updates) { i -> a.value = i }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        val events = CopyOnWriteArrayList<Result<Pair<Int, Int>>>()
+        val stop = combined.subscribe { events.add(it) }
+        runConcurrently(4) { thread ->
+            val source = if (thread < 2) a else b
+            repeat(100) { i -> source.value = i }
         }
 
-        repeat(threads / 2) {
-            testThread {
-                try {
-                    repeat(updates) { i -> b.value = i }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
-        }
-
-        assertTrue(doneLatch.await(10000))
-
-        // No exceptions means thread-safe
-        assertEquals(a.value to b.value, combined.value)
+        assertEquals(99 to 99, events.last().getOrThrow())
+        batch { a.value = 100; b.value = 101 }
+        assertEquals(100 to 101, events.last().getOrThrow())
+        assertTrue(events.all { it.isSuccess })
+        assertEquals(100 to 101, combined.value)
+        stop()
     }
 
     @Test
@@ -743,33 +710,22 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val selector = mutableSignalOf(0)
         val flattened = selector.flatMap { idx -> innerSignals[idx % innerSignals.size] }
 
-        val emissions = CopyOnWriteArrayList<Int>()
-        flattened.subscribe { it.onSuccess { v -> emissions.add(v) } }
-
-        val threads = 4
-        val switches = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) { threadId ->
-            testThread {
-                try {
-                    repeat(switches) { i ->
-                        // Rapidly switch between inner signals
-                        selector.value = (threadId * 100 + i) % innerSignals.size
-                        // Also update inner signals
-                        innerSignals[i % innerSignals.size].value = threadId * 1000 + i
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
+        val events = CopyOnWriteArrayList<Result<Int>>()
+        val stop = flattened.subscribe { events.add(it) }
+        runConcurrently(4) { threadId ->
+            repeat(100) { i ->
+                selector.value = (threadId * 100 + i) % innerSignals.size
+                innerSignals[i % innerSignals.size].value = threadId * 1000 + i
             }
         }
 
-        assertTrue(doneLatch.await(10000))
-
-        // Verify the final value is consistent
-        val finalIdx = selector.value % innerSignals.size
-        assertEquals(innerSignals[finalIdx].value, flattened.value)
+        val active = innerSignals[selector.value]
+        assertEquals(active.value, events.last().getOrThrow())
+        active.value = -1
+        assertEquals(-1, events.last().getOrThrow())
+        assertTrue(events.all { it.isSuccess })
+        assertEquals(-1, flattened.value)
+        stop()
     }
 
     @Test
@@ -886,62 +842,36 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
     @Test
     fun `concurrent - flatten with closing inner signals`() = repeat(5) {
-        val innerSignals = CopyOnWriteArrayList<MutableSignal<Int>>().apply {
-            addAll((0 until 10).map { mutableSignalOf(it * 10) })
-        }
+        // A slot replacement is itself a signal update, so the final routing
+        // is well-defined even when a slot is replaced after the last switch.
+        val innerSignals = List(10) { mutableSignalOf(mutableSignalOf(it * 10)) }
         val selector = mutableSignalOf(0)
-        val flattened: Signal<Int> = selector.flatMap { idx -> innerSignals[idx % innerSignals.size] }
+        val flattened = selector.flatMap { innerSignals[it] }.flatten()
+        val events = CopyOnWriteArrayList<Result<Int>>()
+        val stop = flattened.subscribe { events.add(it) }
 
-        val emissions = CopyOnWriteArrayList<Int>()
-        flattened.subscribe { r -> r.onSuccess { v -> emissions.add(v) } }
-
-        val doneLatch = TestCountDownLatch(3)
-
-        // Thread 1: Switch selectors
-        testThread {
-            try {
-                repeat(100) { i ->
+        runConcurrently(3) { worker ->
+            when (worker) {
+                0 -> repeat(100) { i ->
                     selector.value = i % innerSignals.size
                 }
-            } finally {
-                doneLatch.countDown()
-            }
-        }
-
-        // Thread 2: Update inner signals
-        testThread {
-            try {
-                repeat(100) { i ->
-                    val idx = i % innerSignals.size
-                    if (!innerSignals[idx].isClosed) {
-                        innerSignals[idx].value = i * 100
-                    }
+                1 -> repeat(100) { i ->
+                    innerSignals[i % innerSignals.size].value.value = i * 100
                 }
-            } finally {
-                doneLatch.countDown()
-            }
-        }
-
-        // Thread 3: Close and recreate inner signals
-        testThread {
-            try {
-                repeat(20) { i ->
-                    val idx = i % innerSignals.size
-                    innerSignals[idx].close()
-                    innerSignals[idx] = mutableSignalOf((i + 1) * 1000)
+                2 -> repeat(20) { i ->
+                    val slot = innerSignals[i % innerSignals.size]
+                    slot.value.close()
+                    slot.value = mutableSignalOf((i + 1) * 1000)
                 }
-            } finally {
-                doneLatch.countDown()
             }
         }
 
-        assertTrue(doneLatch.await(10000))
-
-        // Should not crash - just verify we can still read a value
-        try {
-            flattened.value
-        } catch (_: Throwable) {
-            // Inner signal might be closed, that's acceptable
-        }
+        val current = innerSignals[selector.value].value
+        assertEquals(current.value, events.last().getOrThrow())
+        current.value = -1
+        assertEquals(-1, events.last().getOrThrow())
+        assertTrue(events.all { it.isSuccess })
+        assertEquals(-1, flattened.value)
+        stop()
     }
 }

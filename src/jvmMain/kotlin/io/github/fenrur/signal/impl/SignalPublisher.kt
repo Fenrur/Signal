@@ -5,6 +5,7 @@ import io.github.fenrur.signal.UnSubscriber
 import org.reactivestreams.Publisher
 import org.reactivestreams.Subscriber
 import org.reactivestreams.Subscription
+import java.util.IdentityHashMap
 
 /**
  * A hot [Publisher] of signal values. The first request receives the current
@@ -37,6 +38,7 @@ private class SignalSubscription<T>(
     private var sampling = false
     private var sampleInvalidated = false
     private var cursor: Snapshot<T>? = null
+    private var beforeRegistration: Snapshot<T>? = null
     private var unsubscribe: UnSubscriber? = null
     private var draining = true // Defer all callbacks until onSubscribe returns.
     private var terminated = false
@@ -68,20 +70,21 @@ private class SignalSubscription<T>(
             detach(remove)
         } else if (signal.isClosed) {
             terminate(null)
+        } else {
+            // A third-party source can defer its first callback even though
+            // value is readable. Its eventual callback establishes the cursor.
+            synchronized(lock) { beforeRegistration = null }
         }
     }
 
     override fun request(n: Long) {
-        if (n <= 0L) return terminate(IllegalArgumentException("Request must be positive"))
+        if (n <= 0L) return terminate(IllegalArgumentException("Request must be positive"), invalidDemand = true)
         if (signal.isClosed) return terminate(null)
         synchronized(lock) {
             if (terminated) return
             demand = if (n >= Long.MAX_VALUE - demand) Long.MAX_VALUE else demand + n
             if (!firstRequest) return
             firstRequest = false
-            // A request from onSubscribe precedes registration. Once registered
-            // a value may be readable even if a batch delays the first callback.
-            if (!received && unsubscribe == null) return
             sampling = true
         }
 
@@ -93,6 +96,7 @@ private class SignalSubscription<T>(
             } catch (error: Throwable) {
                 return terminate(error)
             }
+            val waiting = current.result.exceptionOrNull().isAwaitingValue()
             val retry = synchronized(lock) {
                 if (terminated) return
                 if (sampleInvalidated) {
@@ -100,7 +104,14 @@ private class SignalSubscription<T>(
                     true
                 } else {
                     sampling = false
-                    if (!received && current.result.exceptionOrNull() is AwaitingPublisherValue) return
+                    if (!received && waiting) return
+                    // Reserve the first sample until registration confirms that
+                    // there is an initial value. Cancellation and invalid demand
+                    // inside onSubscribe can still discard it before delivery.
+                    if (!received && unsubscribe == null && current.result.getOrNull() != null) {
+                        beforeRegistration = current
+                        return
+                    }
                     cursor = current
                     current.result.getOrNull()?.let { enqueue(it) }
                     false
@@ -113,7 +124,29 @@ private class SignalSubscription<T>(
         }
     }
 
+    // A public facade may wrap the transient absence of a publisher value.
+    // Never swallow a business failure just because it is an IllegalStateException.
+    private fun Throwable?.isAwaitingValue(): Boolean {
+        var error = this
+        if (error !is IllegalStateException) return false
+        val visited = IdentityHashMap<Throwable, Boolean>()
+        while (error is IllegalStateException && visited.put(error, true) == null) {
+            if (error is AwaitingPublisherValue) return true
+            error = error.cause
+        }
+        return false
+    }
+
     private fun nullElement() = NullPointerException("Reactive Streams forbids null elements")
+
+    // Called with lock held. The first request reserved a value before
+    // registration. Deliver it ahead of a newer value, failure or completion.
+    private fun enqueueInitialSample() {
+        val first = beforeRegistration ?: return
+        beforeRegistration = null
+        cursor = first
+        enqueue(first.result.getOrThrow())
+    }
 
     private fun accept(snapshot: Snapshot<T>) {
         val item = snapshot.result.getOrNull() ?: return terminate(snapshot.result.exceptionOrNull() ?: nullElement())
@@ -125,17 +158,18 @@ private class SignalSubscription<T>(
                 sampleInvalidated = true
                 return
             }
+            enqueueInitialSample()
             val old = cursor
             // Version zero also represents unversioned third-party callbacks.
-            if (old != null && snapshot.version > 0 && snapshot.version <= old.version) return
+            if (old != null && snapshot.version > 0 && snapshot.version <= old.version) return@synchronized snapshot
             cursor = snapshot
             old
         }
         // Signal serializes each subscription. Keep application equals outside the lock.
-        if (previous != null && previous.result.sameResult(snapshot.result)) return
-        synchronized(lock) {
-            if (terminated || demand == 0L) return
-            enqueue(item)
+        if (previous !== snapshot && (previous == null || !previous.result.sameResult(snapshot.result))) {
+            synchronized(lock) {
+                if (!terminated && demand > 0L) enqueue(item)
+            }
         }
         drain()
     }
@@ -154,9 +188,10 @@ private class SignalSubscription<T>(
         if (remove != null) runCatching { remove() }
     }
 
-    private fun terminate(error: Throwable?) {
+    private fun terminate(error: Throwable?, invalidDemand: Boolean = false) {
         val remove = synchronized(lock) {
             if (terminated) return
+            if (invalidDemand) beforeRegistration = null else enqueueInitialSample()
             terminated = true
             failure = error
             cursor = null
@@ -175,6 +210,7 @@ private class SignalSubscription<T>(
             downstream = null
             failure = null
             cursor = null
+            beforeRegistration = null
             queue.clear()
             unsubscribe.also { unsubscribe = null }
         }

@@ -34,7 +34,7 @@ internal class PublisherSignal<T>(
     }
 
     private val lock = Any()
-    private val listeners = ListenerList<T>()
+    private val listeners = ListenerList<T>(::disconnectIfIdle)
     private val targets = CopyOnWriteArrayList<DirtyMarkable>()
     private var active: Connection? = null
     private var finished = false
@@ -89,7 +89,12 @@ internal class PublisherSignal<T>(
             }
         }
 
-        override fun onNext(item: T) = publish(Result.success(item))
+        override fun onNext(item: T) {
+            // An explicit nullable seed is valid. Neither inbound protocol
+            // permits a null element, even for a nullable signal.
+            if (item == null) abort(NullPointerException("Publisher emitted a null element"))
+            else publish(Result.success(item))
+        }
 
         override fun onError(error: Throwable) = publish(Result.failure(error))
 

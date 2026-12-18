@@ -141,6 +141,27 @@ class BooleanExtensionsTest {
     }
 
     @Test
+    fun `mixed branches observe only the selected signal`() {
+        val enabled = mutableSignalOf(true)
+        val quantity = DefaultMutableSignal(2)
+        val mixed = enabled.ifElse(quantity, 0)
+        val values = mutableListOf<Int>()
+        val stop = mixed.subscribe { values.add(it.getOrThrow()) }
+        quantity.value = 3
+        enabled.value = false
+        assertFalse(quantity.hasObservers)
+        quantity.value = 4
+        enabled.value = true
+        stop()
+        assertEquals(listOf(2, 3, 0, 4), values)
+
+        val other: Signal<Int?> = enabled.ifElse(null, quantity)
+        assertNull(other.value)
+        enabled.value = false
+        assertEquals(4, other.value)
+    }
+
+    @Test
     fun `empty boolean reductions use their logical identities`() {
         assertTrue(allOf().value)
         assertFalse(anyOf().value)

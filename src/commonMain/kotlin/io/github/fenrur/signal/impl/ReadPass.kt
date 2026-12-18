@@ -7,16 +7,51 @@ internal class ReadPass {
     private val seen = mutableMapOf<SignalKey, Snapshot<*>?>()
     private var epoch = SignalGraph.globalVersion.load()
     private var notifying = false
+    private var idle: MutableList<FlattenSignal<*>>? = null
 
-    // Only observation cursors opened during a batch need this side table.
-    // Track which paths actually carry primary notifications to the observer.
-    private var intermediate: MutableMap<SignalKey, Set<AbstractComputedSignal.Input>>? = null
+    // Cycle detection may need the value of a computed selector before the
+    // selected path has been attached. If that path becomes active in this
+    // pass, resample it with demand so its own inner edge is installed too.
+    fun sampledWhileIdle(signal: FlattenSignal<*>) {
+        val pending = idle ?: mutableListOf<FlattenSignal<*>>().also { idle = it }
+        pending.add(signal)
+    }
 
-    fun watchPrimary(sampler: WithLatestFromSignal<*, *, *>, previous: Snapshot<*>) {
-        val watched = intermediate ?: return
-        val current = read(sampler.selector)
-        if (!previous.result.sameResult(current.result)) {
-            watched[SignalKey(sampler)] = setOf(AbstractComputedSignal.Input(sampler.selector, current))
+    // Only cursors opened during a batch need a second check. Public
+    // delegates can suppress a whole round trip. A sampler can likewise
+    // suppress a return to the primary seen by an earlier observer.
+    private var observation: Observation? = null
+
+    private class Observation {
+        private val causes = mutableMapOf<SignalKey, List<AbstractComputedSignal.Input>>()
+        var needsCheck = false
+            private set
+
+        fun record(frame: Frame) {
+            val sampler = frame.signal is WithLatestFromSignal<*, *, *>
+            val triggers = if (sampler) frame.inputs.take(1) else frame.inputs
+            causes[frame.key] = triggers
+            if (sampler || triggers.any { it.signal !is SourceSignalNode && it.signal !is ComputedSignalNode }) {
+                needsCheck = true
+            }
+        }
+
+        // Follow only notification edges. A newly readable secondary, even
+        // behind a map, cannot trigger an outer withLatestFrom on its own.
+        fun changed(signal: Signal<*>, pass: ReadPass): Boolean {
+            val checked = mutableMapOf<SignalKey, Boolean>()
+            val walk = DeepRecursiveFunction<Signal<*>, Boolean> { node ->
+                val key = SignalKey(node)
+                checked[key]?.let { return@DeepRecursiveFunction it }
+                val inputs = causes[key] ?: return@DeepRecursiveFunction true
+                val changed = inputs.any { input ->
+                    callRecursive(input.signal) &&
+                        !pass.read(input.signal).result.sameResult(input.snapshot.result)
+                }
+                checked[key] = changed
+                changed
+            }
+            return walk(signal)
         }
     }
 
@@ -75,13 +110,7 @@ internal class ReadPass {
                 else frame.inputs.add(AbstractComputedSignal.Input(input, snapshot))
             } else {
                 seen[frame.key] = frame.evaluation.finish(this, frame.inputs)
-                val watched = intermediate
-                if (!watched.isNullOrEmpty() && frame.signal !is WithLatestFromSignal<*, *, *>) {
-                    // A nested sampler has its own primary. Never propagate
-                    // a watch through its secondary or an equal projection.
-                    val paths = frame.inputs.mapNotNull { watched[SignalKey(it.signal)] }
-                    if (paths.isNotEmpty()) watched[frame.key] = paths.reduce { a, b -> a + b }
-                }
+                observation?.record(frame)
                 stack.removeLast()
             }
         }
@@ -132,6 +161,18 @@ internal class ReadPass {
 
         fun <T> notification(signal: Signal<T>): Snapshot<T> = sampleNotification(signal) { read(signal) }
 
+        // A write during the pull was already checked against the captured
+        // revisions. Guard only the gap after validation and an overlapping
+        // batch. Do not retry for every unrelated write since the pull began.
+        fun <T> forDelivery(signal: Signal<T>): Snapshot<T>? {
+            lateinit var pass: ReadPass
+            val snapshot = sampleNotification(signal) {
+                pass = this
+                read(signal)
+            }
+            return if (SignalGraph.isInBatch() || pass.epoch != SignalGraph.globalVersion.load()) null else snapshot
+        }
+
         private fun <T> sampleNotification(signal: Signal<T>, sample: ReadPass.() -> Snapshot<T>): Snapshot<T> = try {
             capture {
                 notifying = true
@@ -146,19 +187,17 @@ internal class ReadPass {
         // observer that actually sampled an intermediate primary needs a pull.
         fun <T> observe(signal: Signal<T>, active: () -> Boolean, offer: (Snapshot<T>) -> Unit): Snapshot<T> {
             if (!SignalGraph.isInBatch()) return sample(signal)
-            val (initial, primaries) = capture {
-                intermediate = mutableMapOf()
-                read(signal) to intermediate?.get(SignalKey(signal))
+            val (initial, cursor) = capture {
+                val cursor = Observation()
+                observation = cursor
+                read(signal) to cursor
             }
-            if (primaries != null) SignalGraph.scheduleEffect(object : EffectNode {
+            if (cursor.needsCheck) SignalGraph.scheduleEffect(object : EffectNode {
                 override fun markPending() = true
                 override fun execute() {
                     if (!active()) return
                     val snapshot = sampleNotification(signal) {
-                        // A delegated primary can suppress the entire round trip.
-                        // Verify it changed relative to this particular cursor.
-                        val changed = primaries.any { !read(it.signal).result.sameResult(it.snapshot.result) }
-                        if (changed) read(signal) else initial
+                        if (cursor.changed(signal, this)) read(signal) else initial
                     }
                     if (SignalGraph.isInBatch()) SignalGraph.scheduleEffect(this)
                     else if (snapshot !== initial) offer(snapshot)
@@ -173,6 +212,7 @@ internal class ReadPass {
                 try {
                     val result = pass.block()
                     pass.checkStable()
+                    if (pass.idle?.any { it.hasDemand } == true) throw Retry()
                     return result
                 } catch (_: Retry) {
                     // A newer revision won publication. Drop all captured inputs together.

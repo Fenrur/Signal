@@ -39,6 +39,13 @@ public abstract interface class io/github/fenrur/signal/CloseObservable {
 	public abstract fun onClose (Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
 }
 
+public final class io/github/fenrur/signal/JdkSignals {
+	public static final field INSTANCE Lio/github/fenrur/signal/JdkSignals;
+	public static final fun fromPublisher (Ljava/util/concurrent/Flow$Publisher;)Lio/github/fenrur/signal/Signal;
+	public static final fun fromPublisher (Ljava/util/concurrent/Flow$Publisher;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun subscribe (Lio/github/fenrur/signal/Signal;Ljava/util/function/Consumer;Ljava/util/function/Consumer;)Ljava/lang/AutoCloseable;
+}
+
 public abstract interface class io/github/fenrur/signal/MutableSignal : io/github/fenrur/signal/Signal, kotlin/properties/ReadWriteProperty {
 	public abstract fun getValue ()Ljava/lang/Object;
 	public abstract fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
@@ -1083,6 +1090,8 @@ public final class io/github/fenrur/signal/operators/SignalExtensions {
 	public static final fun gteUShortValue (Lio/github/fenrur/signal/Signal;S)Lio/github/fenrur/signal/Signal;
 	public static final fun ifBlank (Lio/github/fenrur/signal/Signal;Ljava/lang/String;)Lio/github/fenrur/signal/Signal;
 	public static final fun ifElse (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
+	public static final fun ifElse (Lio/github/fenrur/signal/Signal;Lio/github/fenrur/signal/Signal;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
+	public static final fun ifElse (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
 	public static final fun ifElse (Lio/github/fenrur/signal/Signal;Ljava/lang/Object;Ljava/lang/Object;)Lio/github/fenrur/signal/Signal;
 	public static final fun inWholeDays (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;
 	public static final fun inWholeHours (Lio/github/fenrur/signal/Signal;)Lio/github/fenrur/signal/Signal;

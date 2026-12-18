@@ -17,7 +17,6 @@ internal fun dependsOn(
         val node = pending.removeLast()
         if (node === target) return true
         if (!visited.add(SignalKey(node))) continue
-        if (node is FlattenSignal<*>) selectors?.add(node.selector)
         if (node is AbstractBindingSignal<*, *> && selectors != null) {
             // Validate the revision seen before currentSignal(). A rebind
             // during traversal could otherwise precede the recovery edge.
@@ -26,6 +25,14 @@ internal fun dependsOn(
             selectors.add(changes)
         }
         when (node) {
+            is FlattenSignal<*> -> {
+                val selector = node.selector
+                selectors?.add(selector)
+                pending.addLast(selector)
+                val inner = if (pass == null) runCatching { selector.value }.getOrNull()
+                else pass.read(selector).result.getOrNull()
+                if (inner is Signal<*>) pending.addLast(inner)
+            }
             is BindingView<*> -> node.currentSignal()?.let { pending.addLast(it) }
             is AbstractComputedSignal<*> -> pending.addAll(node.dependencies)
         }

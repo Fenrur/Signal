@@ -11,45 +11,95 @@ jobs:
   verify:
     uses: ./.github/workflows/ci.yml
 
-  publish:
+  stage:
     needs: verify
-    environment: maven-central
-    env:
-      RELEASE_TAG: ${{ github.event.release.tag_name }}
     runs-on: macos-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.bundle.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Check release provenance and environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || { echo "Use a release tag such as v4.0.0"; exit 1; }
+          [[ "$GITHUB_REF_PROTECTED" == true ]] || { echo "Protect the release tag before publishing"; exit 1; }
+          [[ "$(git rev-parse --verify "refs/tags/$GITHUB_REF_NAME^{commit}")" == "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          # Never let a first deployment silently create an unprotected environment.
+          gh api "repos/$GITHUB_REPOSITORY/environments/maven-central" |
+            jq -e '.deployment_branch_policy.custom_branch_policies == true'
 
       - uses: ./.github/actions/setup
 
-      - name: Check release tag against the Maven version
-        run: ./gradlew --no-daemon --no-configuration-cache --no-build-cache --dependency-verification strict checkReleaseVersion
-
-      - name: Sign and publish to Maven Central
-        shell: bash
+      - name: Stage unsigned artifacts without credentials
         env:
-          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          set +x
+          ./gradlew --no-daemon --no-configuration-cache --no-build-cache \
+            --dependency-verification strict -PstageRelease=true publishAllPublicationsToStagingRepository
+
+      - name: Record the exact files for signing
+        id: bundle
+        run: |
+          cd build/staging
+          find io -type f ! -name 'maven-metadata.xml*' -exec shasum -a 256 {} + | LC_ALL=C sort > SHA256SUMS
+          echo "digest=$(shasum -a 256 SHA256SUMS | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: central-${{ github.run_attempt }}
+          path: build/staging/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: stage
+    environment: maven-central
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/release
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.stage.outputs.artifact }}
+          merge-multiple: true
+          path: staging
+
+      - name: Verify the staged bytes before accessing secrets
+        working-directory: staging
+        env:
+          EXPECTED_DIGEST: ${{ needs.stage.outputs.digest }}
+        run: |
           set -euo pipefail
-          key="$(printf '%s' "${SIGNING_KEY_BASE64:?Missing signing key}" | base64 --decode)"
-          unset SIGNING_KEY_BASE64
-          if [[ "$key" != '-----BEGIN PGP PRIVATE KEY BLOCK-----'*'-----END PGP PRIVATE KEY BLOCK-----'* ]]; then
-            echo "Expected a base64-encoded, ASCII-armored private key" >&2
-            exit 1
-          fi
-          # Escape workflow command data. The runner masks both the block and its individual lines.
-          mask=${key//'%'/'%25'}
-          mask=${mask//$'\r'/'%0D'}
-          mask=${mask//$'\n'/'%0A'}
-          printf '::add-mask::%s\n' "$mask"
-          export ORG_GRADLE_PROJECT_signingInMemoryKey="$key"
-          exec ./gradlew --no-daemon --no-configuration-cache --no-build-cache \
-            --dependency-verification strict publishAndReleaseToMavenCentral
+          find io -type f ! -name 'maven-metadata.xml*' -exec sha256sum {} + | LC_ALL=C sort > actual
+          [[ "$(sha256sum actual | cut -d ' ' -f1)" == "$EXPECTED_DIGEST" ]]
+
+      - name: Sign on a clean runner with an in-memory keyring
+        env:
+          TMPDIR: /dev/shm
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_ID: ${{ secrets.SIGNING_KEY_ID }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: bash .github/release/sign.sh
+
+      - name: Publish the signed bundle
+        env:
+          CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: bash .github/release/upload.sh

@@ -15,6 +15,38 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class StateFlowSignalTest {
+    private fun returnToPreviousValue(readOnly: Boolean, localWrite: Boolean) = runTest {
+        val flow = MutableStateFlow(1)
+        val writable = if (readOnly) null else flow.asSignal(backgroundScope)
+        val signal = writable ?: flow.asStateFlow().asSignal(backgroundScope)
+        val direct = mutableListOf<Result<Int>>()
+        val derived = mutableListOf<Result<Int>>()
+        val stop = signal.subscribe { direct.add(it) }
+        val cancel = signal.map { it * 2 }.subscribe { derived.add(it) }
+        testScheduler.runCurrent()
+        assertEquals(1, flow.subscriptionCount.value)
+        if (localWrite) checkNotNull(writable).value = 2
+        else {
+            flow.value = 2
+            assertEquals(2, signal.value)
+        }
+        flow.value = 1
+        testScheduler.runCurrent()
+        // Check the emitted values before any read can refresh the relay.
+        assertEquals(listOf(1, 2, 1), direct.map { it.getOrThrow() })
+        assertEquals(listOf(2, 4, 2), derived.map { it.getOrThrow() })
+        assertEquals(1, flow.subscriptionCount.value)
+        stop()
+        cancel()
+        testScheduler.runCurrent()
+        assertEquals(0, flow.subscriptionCount.value)
+        signal.close()
+    }
+
+    @Test fun localWriteCanBeReversedBeforeCollection() = returnToPreviousValue(false, true)
+    @Test fun writablePullCanBeReversedBeforeCollection() = returnToPreviousValue(false, false)
+    @Test fun readOnlyPullCanBeReversedBeforeCollection() = returnToPreviousValue(true, false)
+
     @Test
     fun derivedReadsRefreshBothAdaptersWithoutStartingCollection() = runTest {
         val flow = MutableStateFlow<Int?>(1)

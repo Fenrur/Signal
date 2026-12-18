@@ -32,8 +32,10 @@ fun main() {
 
 - Use `map` and `filter` on the signal itself. Use `mapElements` and `filterElements` on its contents. `mapList`, `mapSet` and `mapValues` give collection-specific results.
 - A plain operand is fixed. A signal operand is observed. For example, `items.getOrNull(index)` follows the index as well as the list when `index` is a `Signal<Int>`.
+- `enabled.ifElse(quantity, 0)` observes the quantity only when enabled. Either branch can be a fixed value. To return a signal object as data, use `enabled.map { if (it) quantity else null }`.
+- To search a collection of signals for the signal object itself, specify the element type, as in `items.contains<Signal<Int>>(quantity)` or `items.indexOf<Signal<Int>>(quantity)`.
 - Declare writable collections as `MutableSignal<List<T>>`, `MutableSignal<Set<T>>` or `MutableSignal<Map<K, V>>`. Edits replace the collection. For arrays, `items[i] = value` copies on change. In-place changes through `items.value` bypass notification.
-- Strict indexed reads throw for invalid positions. Use `getOrNull` when a position can be missing. A map lookup returns a nullable signal. Use `containsKey` to distinguish a missing key from a stored null.
+- Strict indexed reads and edits, including `removeAt`, throw for invalid positions. Use `getOrNull` when a position can be missing. A map lookup returns a nullable signal. Use `containsKey` to distinguish a missing key from a stored null.
 - Use repeatable sequences for reactive queries. Limit infinite sequences with `take` before collecting. Apply `batch` to coalesce multiple writes.
 
 ## Collections and sequences
@@ -66,7 +68,7 @@ Numeric operands use the same type. Kotlin promotes arithmetic on `Byte` and `Sh
 
 | Family | Signatures | Tests |
 |---|---:|---:|
-| [`Boolean`](src/commonMain/kotlin/io/github/fenrur/signal/operators/BooleanExtensions.kt) | 14 | [12](src/commonTest/kotlin/io/github/fenrur/signal/operators/BooleanExtensionsTest.kt) |
+| [`Boolean`](src/commonMain/kotlin/io/github/fenrur/signal/operators/BooleanExtensions.kt) | 16 | [13](src/commonTest/kotlin/io/github/fenrur/signal/operators/BooleanExtensionsTest.kt) |
 | [`Number`](src/commonMain/kotlin/io/github/fenrur/signal/operators/NumberExtensions.kt) | 6 | [2](src/commonTest/kotlin/io/github/fenrur/signal/operators/NumberExtensionsTest.kt) |
 | [`Byte`](src/commonMain/kotlin/io/github/fenrur/signal/operators/ByteExtensions.kt) | 37 | [9](src/commonTest/kotlin/io/github/fenrur/signal/operators/ByteExtensionsTest.kt) |
 | [`Short`](src/commonMain/kotlin/io/github/fenrur/signal/operators/ShortExtensions.kt) | 37 | [9](src/commonTest/kotlin/io/github/fenrur/signal/operators/ShortExtensionsTest.kt) |

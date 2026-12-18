@@ -162,9 +162,8 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         override fun execute() {
             pending.store(false)
             if (isClosed || listeners.isEmpty) return
-            val epoch = SignalGraph.globalVersion.load()
-            val snapshot = ReadPass.notification(this@AbstractComputedSignal)
-            if (SignalGraph.isInBatch() || epoch != SignalGraph.globalVersion.load()) {
+            val snapshot = ReadPass.forDelivery(this@AbstractComputedSignal)
+            if (snapshot == null) {
                 SignalGraph.scheduleEffect(this)
             } else {
                 listeners.emit(snapshot)
@@ -229,17 +228,39 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         val install: (List<Removal>) -> List<Removal>
     )
 
-    internal open fun connectionPlan(): ConnectionPlan? {
+    internal open fun connectionPlan(): ConnectionPlan? = connectionPlan(null)
+
+    // Dynamic edges are chosen only by a fresh validation pass. An ordinary
+    // change of demand keeps the installed selection until the last removal.
+    internal open fun onDemand(installed: List<Signal<*>>?): List<Signal<*>> = sources
+
+    private fun connectionPlan(selection: List<Signal<*>>?): ConnectionPlan? {
         val old = connections.load()
-        val wanted = if (isClosed || !hasDemand) emptyList() else sources
+        val wanted = if (isClosed || !hasDemand) emptyList() else selection ?: onDemand(old?.sources)
         if (old == null && wanted.isEmpty()) return null
         if (old != null && old.sources.size == wanted.size &&
             wanted.indices.all { old.sources[it] === wanted[it] }
         ) return null
-        return ConnectionPlan(wanted) { prepared ->
-            val next = if (wanted.isEmpty()) null else Connections(wanted, prepared)
-            if (connections.compareAndSet(old, next)) old?.remove.orEmpty() else prepared
+        // Keep the selector attached while staging a new inner signal.
+        var keep = 0
+        if (old != null) {
+            while (keep < minOf(old.sources.size, wanted.size) && old.sources[keep] === wanted[keep]) keep++
         }
+        val existing = old?.remove.orEmpty()
+        return ConnectionPlan(wanted.drop(keep)) { prepared ->
+            val next = if (wanted.isEmpty()) null else Connections(wanted, existing.take(keep) + prepared)
+            if (connections.compareAndSet(old, next)) existing.drop(keep) else prepared
+        }
+    }
+
+    internal fun reconcileSelection(selection: List<Signal<*>>, restore: EffectNode) {
+        val plan = connectionPlan(selection) ?: return
+        val inBatch = SignalGraph.isInBatch()
+        // During a temporary read, retain the previous live route so writes
+        // to it still invalidate observers if the selector makes a round trip.
+        // A new subscription without an inner edge still connects immediately.
+        if (!inBatch || (connections.load()?.sources?.size ?: 0) <= 1) reconcileGraph(plan)
+        if (inBatch) SignalGraph.scheduleEffect(restore)
     }
 
     private class Connections(val sources: List<Signal<*>>, val remove: List<Removal>)
@@ -303,7 +324,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     }
 
     /** Reconcile demand and connections without calling outside code under a lock. */
-    protected open fun reconcile() = reconcileGraph(this)
+    protected open fun reconcile() = reconcileGraph()
 
     private companion object {
         // Kotlin's trampoline keeps built-in chains off the call stack. At other
@@ -318,36 +339,49 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                 if (!node.listeners.isEmpty) SignalGraph.scheduleEffect(node.listenerEffect)
             }
         }
+    }
 
-        val reconcileGraph = DeepRecursiveFunction<AbstractComputedSignal<*>, Unit> { node ->
-            while (true) {
-                val plan = node.connectionPlan() ?: break
-                val prepared = mutableListOf<Removal>()
-                var failure: Throwable? = null
-                try {
-                    for (source in plan.sources) {
-                        val edge = node.prepare(source, plan.current)
-                        // Stage before descending so rollback is stack-safe too.
-                        prepared.add(edge)
-                        edge.upstream?.let { callRecursive(it) }
-                    }
-                } catch (error: Throwable) {
-                    failure = error
-                }
-                val remove = if (failure == null) plan.install(prepared) else prepared
-                for (removal in remove) {
+    private fun reconcileGraph(initial: ConnectionPlan? = null) {
+        // The traversal owns its active path. Concurrent traversals can still
+        // compete for a connection, but cannot recurse through an unfinished plan.
+        val active = mutableSetOf<SignalKey>()
+        val walk = DeepRecursiveFunction<AbstractComputedSignal<*>, Unit> { node ->
+            val key = SignalKey(node)
+            check(active.add(key)) { "Circular signal dependency" }
+            try {
+                var plan = if (node === this@AbstractComputedSignal && initial != null) initial else node.connectionPlan()
+                while (plan != null) {
+                    val prepared = mutableListOf<Removal>()
+                    var failure: Throwable? = null
                     try {
-                        removal.cancel()
-                        removal.upstream?.let { callRecursive(it) }
+                        for (source in plan.sources) {
+                            val edge = node.prepare(source, plan.current)
+                            // Stage before descending so rollback is stack-safe too.
+                            prepared.add(edge)
+                            edge.upstream?.let { callRecursive(it) }
+                        }
                     } catch (error: Throwable) {
-                        if (failure == null) failure = error else if (error !== failure) failure.addSuppressed(error)
+                        failure = error
                     }
+                    val remove = if (failure == null) plan.install(prepared) else prepared
+                    for (removal in remove) {
+                        try {
+                            removal.cancel()
+                            removal.upstream?.let { if (SignalKey(it) !in active) callRecursive(it) }
+                        } catch (error: Throwable) {
+                            if (failure == null) failure = error else if (error !== failure) failure.addSuppressed(error)
+                        }
+                    }
+                    failure?.let { throw it }
+                    // Demand may have changed while connecting or disconnecting.
+                    plan = node.connectionPlan()
                 }
-                failure?.let { throw it }
-                // Demand may have changed while connecting or disconnecting.
+                if (!node.hasDemand) node.onIdle()
+            } finally {
+                active.remove(key)
             }
-            if (!node.hasDemand) node.onIdle()
         }
+        walk(this)
     }
 
     override fun addTarget(target: DirtyMarkable) {
