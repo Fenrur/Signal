@@ -1,9 +1,8 @@
 package io.github.fenrur.signal
 
 import io.github.fenrur.signal.impl.CopyOnWriteArrayList
-import io.github.fenrur.signal.impl.DefaultMutableSignal
 import io.github.fenrur.signal.operators.*
-import kotlin.concurrent.atomics.*
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.test.*
 
 /**
@@ -31,21 +30,9 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val threads = 10
         val incrementsPerThread = 1000
 
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(incrementsPerThread) {
-                        counter.update { it + 1 }
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        runConcurrently(threads) {
+            repeat(incrementsPerThread) { counter.update { it + 1 } }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         assertEquals(threads * incrementsPerThread, counter.value)
     }
@@ -64,45 +51,16 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val readers = 5
         val operations = 500
 
-        val doneLatch = TestCountDownLatch(writers + readers)
-        val errors = CopyOnWriteArrayList<Throwable>()
-
-        // Writers
-        repeat(writers) {
-            testThread {
-                try {
-                    repeat(operations) { i ->
-                        signal.value = i
-                    }
-                } catch (e: Throwable) {
-                    errors.add(e)
-                } finally {
-                    doneLatch.countDown()
+        runConcurrently(writers + readers) { worker ->
+            if (worker < writers) {
+                repeat(operations) { i -> signal.value = i }
+            } else {
+                repeat(operations) {
+                    signal.value
+                    assertEquals(0, mapped.value % 2, "Reader $worker observed an odd value")
                 }
             }
         }
-
-        // Readers
-        repeat(readers) {
-            testThread {
-                try {
-                    repeat(operations) {
-                        signal.value
-                        val m = mapped.value
-                        // Mapped should always be even (2x something)
-                        assertEquals(0, m % 2)
-                    }
-                } catch (e: Throwable) {
-                    errors.add(e)
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
-        }
-
-        assertTrue(doneLatch.await(10000))
-
-        assertTrue(errors.isEmpty())
     }
 
     @Test
@@ -116,53 +74,13 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val signal = mutableSignalOf(0)
         val mapped = signal.map { it * 2 }
         val operations = 200
-        val doneLatch = TestCountDownLatch(3)
-        val errors = CopyOnWriteArrayList<Throwable>()
-
-        // Writer
-        testThread {
-            try {
-                repeat(operations) { i ->
-                    signal.value = i
-                }
-            } catch (e: Throwable) {
-                errors.add(e)
-            } finally {
-                doneLatch.countDown()
+        runConcurrently(3, timeoutMs = 30_000) { worker ->
+            when (worker) {
+                0 -> repeat(operations) { i -> signal.value = i }
+                1 -> repeat(operations) { mapped.subscribe { }.invoke() }
+                2 -> repeat(operations) { signal.subscribe { }.invoke() }
             }
         }
-
-        // Subscriber/Unsubscriber 1
-        testThread {
-            try {
-                repeat(operations) {
-                    val unsub = mapped.subscribe { }
-                    unsub()
-                }
-            } catch (e: Throwable) {
-                errors.add(e)
-            } finally {
-                doneLatch.countDown()
-            }
-        }
-
-        // Subscriber/Unsubscriber 2
-        testThread {
-            try {
-                repeat(operations) {
-                    val unsub = signal.subscribe { }
-                    unsub()
-                }
-            } catch (e: Throwable) {
-                errors.add(e)
-            } finally {
-                doneLatch.countDown()
-            }
-        }
-
-        assertTrue(doneLatch.await(30000))
-
-        assertTrue(errors.isEmpty())
     }
 
     @Test
@@ -190,35 +108,11 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val emissions = CopyOnWriteArrayList<Int>()
         abc.subscribe { it.onSuccess { v -> emissions.add(v) } }
 
-        val threads = 3
         val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        testThread {
-            try {
-                repeat(updates) { i -> a.value = i }
-            } finally {
-                doneLatch.countDown()
-            }
+        val sources = listOf(a, b, c)
+        runConcurrently(sources.size, timeoutMs = 30_000) { worker ->
+            repeat(updates) { i -> sources[worker].value = i }
         }
-
-        testThread {
-            try {
-                repeat(updates) { i -> b.value = i }
-            } finally {
-                doneLatch.countDown()
-            }
-        }
-
-        testThread {
-            try {
-                repeat(updates) { i -> c.value = i }
-            } finally {
-                doneLatch.countDown()
-            }
-        }
-
-        assertTrue(doneLatch.await(30000))
 
         // Final state should be consistent
         assertEquals(a.value + 2 * b.value + c.value, abc.value)
@@ -242,24 +136,14 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val batches = 50
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) { t ->
-            testThread {
-                try {
-                    repeat(batches) { i ->
-                        batch {
-                            a.value = t * 1000 + i
-                            b.value = t * 1000 + i
-                        }
-                    }
-                } finally {
-                    doneLatch.countDown()
+        runConcurrently(threads, timeoutMs = 30_000) { t ->
+            repeat(batches) { i ->
+                batch {
+                    a.value = t * 1000 + i
+                    b.value = t * 1000 + i
                 }
             }
         }
-
-        assertTrue(doneLatch.await(30000))
 
         // Final state should be consistent
         assertEquals(a.value + b.value, sum.value)
@@ -308,21 +192,9 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        source.value = i
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        runConcurrently(threads) {
+            repeat(updates) { i -> source.value = i }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should be even
         emissions.forEach { assertEquals(0, it % 2) }
@@ -368,21 +240,9 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 50
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        source.value = 1
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        runConcurrently(threads) {
+            repeat(updates) { source.value = 1 }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         // Scan should always produce increasing values
         var prev = Int.MIN_VALUE
@@ -408,23 +268,10 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 50
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) { t ->
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        source.value = Item(t, "value-$i")
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        runConcurrently(threads) { t ->
+            repeat(updates) { i -> source.value = Item(t, "value-$i") }
         }
 
-        assertTrue(doneLatch.await(10000))
-
-        // No exceptions means thread-safe
         assertTrue(emissions.isNotEmpty())
     }
 
@@ -444,35 +291,12 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 50
-        val doneLatch = TestCountDownLatch(threads)
-
-        // Writers to source
-        repeat(threads / 2) {
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        source.value = i
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
+        runConcurrently(threads) { worker ->
+            repeat(updates) { i ->
+                if (worker < threads / 2) source.value = i
+                else bimap.value = i.toString()
             }
         }
-
-        // Writers through bimap
-        repeat(threads / 2) {
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        bimap.value = i.toString()
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
-        }
-
-        assertTrue(doneLatch.await(10000))
 
         // Value should be consistent
         assertEquals(source.value.toString(), bimap.value)
@@ -494,41 +318,21 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val checks = 1000
-        val doneLatch = TestCountDownLatch(threads + 1)
         val running = AtomicBoolean(true)
-        val inconsistencies = AtomicInt(0)
-
-        // Writer
-        testThread {
-            try {
-                repeat(checks) { i ->
-                    source.value = i
-                }
-            } finally {
-                running.store(false)
-                doneLatch.countDown()
-            }
-        }
-
-        // Checkers
-        repeat(threads) {
-            testThread {
+        runConcurrently(threads + 1) { worker ->
+            if (worker == 0) {
                 try {
-                    do {
-                        val (input, output) = pair.value
-                        if (output != 2 * input) inconsistencies.incrementAndFetch()
-                    } while (running.load())
-                } catch (_: Throwable) {
-                    inconsistencies.incrementAndFetch()
+                    repeat(checks) { i -> source.value = i }
                 } finally {
-                    doneLatch.countDown()
+                    running.store(false)
                 }
+            } else {
+                do {
+                    val (input, output) = pair.value
+                    assertEquals(2 * input, output, "Inconsistent pair for reader $worker")
+                } while (running.load())
             }
         }
-
-        assertTrue(doneLatch.await(10000))
-
-        assertEquals(0, inconsistencies.load())
     }
 
     // =========================================================================
@@ -558,23 +362,10 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         val emissions = CopyOnWriteArrayList<Int>()
         sum.subscribe { it.onSuccess { v -> emissions.add(v) } }
 
-        val threads = 10
         val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        signals.forEach { signal ->
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        signal.value = i
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        runConcurrently(signals.size, timeoutMs = 30_000) { worker ->
+            repeat(updates) { i -> signals[worker].value = i }
         }
-
-        assertTrue(doneLatch.await(30000))
 
         // Final sum should be consistent
         val expectedSum = signals.sumOf { it.value }
@@ -594,28 +385,13 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 8
         val operations = 500
-        val doneLatch = TestCountDownLatch(threads)
-        val errors = CopyOnWriteArrayList<Throwable>()
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(operations) {
-                        val unsub = mapped.subscribe { }
-                        source.update { it + 1 }
-                        unsub()
-                    }
-                } catch (e: Throwable) {
-                    errors.add(e)
-                } finally {
-                    doneLatch.countDown()
-                }
+        runConcurrently(threads, timeoutMs = 30_000) {
+            repeat(operations) {
+                val unsub = mapped.subscribe { }
+                source.update { it + 1 }
+                unsub()
             }
         }
-
-        assertTrue(doneLatch.await(30000))
-
-        assertTrue(errors.isEmpty())
     }
 
     @Test
@@ -644,21 +420,9 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) {
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        source.value = i
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
-            }
+        runConcurrently(threads) {
+            repeat(updates) { i -> source.value = i }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         // Final value should be source + 20
         assertEquals(source.value + 20, final.value)
@@ -679,22 +443,12 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 200
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) { threadId ->
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        // Alternate between null and non-null values
-                        source.value = if (i % 2 == 0) i + threadId * 100 else null
-                    }
-                } finally {
-                    doneLatch.countDown()
-                }
+        runConcurrently(threads) { threadId ->
+            repeat(updates) { i ->
+                // Alternate between null and non-null values
+                source.value = if (i % 2 == 0) i + threadId * 100 else null
             }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should be non-null and doubled
         assertTrue(emissions.all { it % 2 == 0 })
@@ -765,27 +519,17 @@ class ConcurrencyAndGlitchFreeThreadingTest {
 
         val threads = 4
         val updates = 100
-        val doneLatch = TestCountDownLatch(threads)
-
-        repeat(threads) { threadId ->
-            testThread {
-                try {
-                    repeat(updates) { i ->
-                        if (i % 2 == 0) {
-                            // Forward update (through source)
-                            source.value = threadId * 100 + i
-                        } else {
-                            // Reverse update (through bimapped)
-                            bimapped.value = (threadId * 100 + i) * 2
-                        }
-                    }
-                } finally {
-                    doneLatch.countDown()
+        runConcurrently(threads) { threadId ->
+            repeat(updates) { i ->
+                if (i % 2 == 0) {
+                    // Forward update (through source)
+                    source.value = threadId * 100 + i
+                } else {
+                    // Reverse update (through bimapped)
+                    bimapped.value = (threadId * 100 + i) * 2
                 }
             }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         // Verify consistency: bimapped.value should always be source.value * 2
         assertEquals(source.value * 2, bimapped.value)
@@ -796,32 +540,17 @@ class ConcurrencyAndGlitchFreeThreadingTest {
         // Test that concurrent binding operations correctly detect cycles
         val signals = (0 until 5).map { bindableSignalOf(it) }
 
-        val doneLatch = TestCountDownLatch(4)
-        val cycleDetected = AtomicBoolean(false)
-
-        // Try to create cycles concurrently
-        repeat(4) { threadId ->
-            testThread {
+        runConcurrently(4) { threadId ->
+            repeat(50) { i ->
+                val from = (threadId + i) % signals.size
+                val to = (from + 1) % signals.size
                 try {
-                    repeat(50) { i ->
-                        val from = (threadId + i) % signals.size
-                        val to = (threadId + i + 1) % signals.size
-                        try {
-                            // This might create a cycle
-                            signals[from].bindTo(signals[to])
-                        } catch (e: IllegalStateException) {
-                            if (e.message?.contains("Circular") == true) {
-                                cycleDetected.store(true)
-                            }
-                        }
-                    }
-                } finally {
-                    doneLatch.countDown()
+                    signals[from].bindTo(signals[to])
+                } catch (e: IllegalStateException) {
+                    if (e.message?.contains("Circular") != true) throw e
                 }
             }
         }
-
-        assertTrue(doneLatch.await(10000))
 
         // Verify no cycles exist in final state
         for (signal in signals) {

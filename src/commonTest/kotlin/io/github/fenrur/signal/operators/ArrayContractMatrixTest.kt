@@ -44,6 +44,42 @@ class ArrayContractMatrixTest {
     }
 
     @Test
+    fun equalObjectsAndNullsKeepTheOriginalSnapshot() {
+        data class Item(val id: Int)
+
+        val first = Item(1)
+        val original = arrayOf(first, null)
+        val array = mutableSignalOf(original)
+        array[0] = Item(1)
+        array[1] = null
+        assertSame(original, array.value)
+        assertSame(first, array.value[0])
+
+        array[0] = null
+        assertEquals(listOf<Item?>(null, null), array.value.toList())
+        assertSame(first, original[0])
+    }
+
+    @Test
+    fun retriedWriteChecksTheNewSnapshotBeforeAccess() {
+        val original = intArrayOf(1, 2)
+        val shorter = intArrayOf(3)
+        val source = mutableSignalOf(original)
+        val retrying = object : MutableSignal<IntArray> by source {
+            override fun update(transform: (IntArray) -> IntArray) {
+                // Simulate losing a compare-and-set to a concurrent resize.
+                transform(original)
+                source.value = shorter
+                source.update(transform)
+            }
+        }
+
+        assertFailsWith<IndexOutOfBoundsException> { retrying[1] = 4 }
+        assertEquals(listOf(1, 2), original.toList())
+        assertSame(shorter, source.value)
+    }
+
+    @Test
     fun objectAndPrimitiveArraySnapshots() {
         checkArray(arrayOf("a", "b"), { it.toList() }, { a, i -> a.getOrNull(i) }, { a, i, v -> a[i] = v })
         checkArray(

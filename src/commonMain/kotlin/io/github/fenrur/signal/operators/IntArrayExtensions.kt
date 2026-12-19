@@ -5,7 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
-import io.github.fenrur.signal.impl.checkIndex
+import io.github.fenrur.signal.impl.editArrayAt
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -47,10 +47,8 @@ fun Signal<IntArray>.contentEquals(other: Signal<IntArray>): Signal<Boolean> =
 /** Publish a new array without mutating an existing snapshot. */
 @JvmName("setIntArray")
 operator fun MutableSignal<IntArray>.set(index: Int, value: Int) {
-    update { values ->
-        checkIndex(index, values.size)
-        if (values[index] == value) values
-        else values.copyOf().also { it[index] = value }
+    editArrayAt(index, IntArray::size, IntArray::copyOf, unchanged = { it[index] == value }) {
+        it[index] = value
     }
 }
 

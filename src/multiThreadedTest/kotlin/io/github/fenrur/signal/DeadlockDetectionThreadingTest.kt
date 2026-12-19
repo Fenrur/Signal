@@ -25,36 +25,10 @@ class DeadlockDetectionThreadingTest {
         val source = DefaultMutableSignal(0)
         val mapped = source.map { it * 2 }
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Subscribe/unsubscribe thread
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) {
-                    val unsub = mapped.subscribe { }
-                    unsub()
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            if (worker < 2) repeat(100) { mapped.subscribe { }.invoke() }
+            else repeat(100) { i -> source.value = i }
         }
-
-        // Update thread
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    source.value = i
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
     }
 
     @Test
@@ -62,26 +36,14 @@ class DeadlockDetectionThreadingTest {
         val source = DefaultMutableSignal(0)
         source.map { it * 2 }
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    batch {
-                        source.value = i
-                        source.value = i + 1
-                    }
+        runConcurrently(4) {
+            repeat(50) { i ->
+                batch {
+                    source.value = i
+                    source.value = i + 1
                 }
-                doneLatch.countDown()
             }
         }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
     }
 
     @Test
@@ -90,35 +52,10 @@ class DeadlockDetectionThreadingTest {
         val outer = DefaultMutableSignal<Signal<Int>>(inner)
         val flattened = outer.flatten()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Inner updates
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    inner.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            if (worker < 2) repeat(50) { i -> inner.value = worker * 100 + i }
+            else repeat(50) { flattened.value }
         }
-
-        // Flattened reads
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(50) {
-                    flattened.value
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
     }
 
     @Test
@@ -137,24 +74,12 @@ class DeadlockDetectionThreadingTest {
             }
         }
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(30000)
-                repeat(10) {
-                    source.value = 0
-                    testSleep(10)
-                }
-                doneLatch.countDown()
+        runConcurrently(4, timeoutMs = 30_000) {
+            repeat(10) {
+                source.value = 0
+                testSleep(10)
             }
         }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(30000)
-
-        assertTrue(finished)
     }
 
     // =========================================================================
@@ -171,27 +96,12 @@ class DeadlockDetectionThreadingTest {
         val emissions = CopyOnWriteArrayList<Int>()
         d.subscribe { r -> r.onSuccess { emissions.add(it) } }
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    a.value = i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) {
+            repeat(50) { i -> a.value = i }
         }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
 
         // Verify consistency
         a.value = 10
-        testSleep(50)
         assertEquals(50, d.value)  // 10*2 + 10*3
     }
 
@@ -204,52 +114,19 @@ class DeadlockDetectionThreadingTest {
         val emissions = CopyOnWriteArrayList<Int>()
         bindable.subscribe { r -> r.onSuccess { emissions.add(it) } }
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Source1 updates
-        testThread {
-            startLatch.await(10000)
-            repeat(50) { i ->
-                source1.value = i
+        runConcurrently(4) { worker ->
+            when (worker) {
+                0 -> repeat(50) { i -> source1.value = i }
+                1 -> repeat(50) { i -> source2.value = i + 100 }
+                2 -> repeat(25) {
+                    bindable.bindTo(source1)
+                    testSleep(1)
+                    bindable.bindTo(source2)
+                    testSleep(1)
+                }
+                3 -> repeat(100) { bindable.value }
             }
-            doneLatch.countDown()
         }
-
-        // Source2 updates
-        testThread {
-            startLatch.await(10000)
-            repeat(50) { i ->
-                source2.value = i + 100
-            }
-            doneLatch.countDown()
-        }
-
-        // Rebinding thread
-        testThread {
-            startLatch.await(10000)
-            repeat(25) {
-                bindable.bindTo(source1)
-                testSleep(1)
-                bindable.bindTo(source2)
-                testSleep(1)
-            }
-            doneLatch.countDown()
-        }
-
-        // Reader thread
-        testThread {
-            startLatch.await(10000)
-            repeat(100) {
-                bindable.value
-            }
-            doneLatch.countDown()
-        }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
     }
 
     // =========================================================================
@@ -263,37 +140,10 @@ class DeadlockDetectionThreadingTest {
         val source3 = DefaultMutableSignal(3)
         val bindable = bindableSignalOf(source1)
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(3)
-
-        testThread {
-            startLatch.await(10000)
-            repeat(50) {
-                bindable.bindTo(source1)
-            }
-            doneLatch.countDown()
+        val sources = listOf(source1, source2, source3)
+        runConcurrently(sources.size) { worker ->
+            repeat(50) { bindable.bindTo(sources[worker]) }
         }
-
-        testThread {
-            startLatch.await(10000)
-            repeat(50) {
-                bindable.bindTo(source2)
-            }
-            doneLatch.countDown()
-        }
-
-        testThread {
-            startLatch.await(10000)
-            repeat(50) {
-                bindable.bindTo(source3)
-            }
-            doneLatch.countDown()
-        }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
 
         // Bindable should be bound to one of the sources
         val value = bindable.value
@@ -308,35 +158,14 @@ class DeadlockDetectionThreadingTest {
 
         val values = CopyOnWriteArrayList<Int>()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Rebind threads
-        repeat(2) { idx ->
-            testThread {
-                startLatch.await(10000)
-                repeat(100) {
-                    bindable.bindTo(if (idx == 0) source1 else source2)
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { worker ->
+            if (worker < 2) {
+                val source = if (worker == 0) source1 else source2
+                repeat(100) { bindable.bindTo(source) }
+            } else {
+                repeat(100) { values.add(bindable.value) }
             }
         }
-
-        // Read threads
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) {
-                    values.add(bindable.value)
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        val finished = doneLatch.await(10000)
-
-        assertTrue(finished)
 
         // All values should be either 1 or 2
         assertTrue(values.all { it == 1 || it == 2 })

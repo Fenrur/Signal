@@ -8,6 +8,7 @@ import io.github.fenrur.signal.operators.bimap
 import io.github.fenrur.signal.operators.combine
 import io.github.fenrur.signal.operators.map
 import io.github.fenrur.signal.TestCountDownLatch
+import io.github.fenrur.signal.runConcurrently
 import io.github.fenrur.signal.testThread
 import io.github.fenrur.signal.impl.CopyOnWriteArrayList
 import io.github.fenrur.signal.operators.onEach
@@ -216,24 +217,9 @@ class ConcurrencyAuditTest {
     @Test
     fun atomicCounterControl() {
         val x = mutableSignalOf(0)
-        val start = TestCountDownLatch(1)
-        val done = TestCountDownLatch(8)
-        val failure = AtomicReference<Throwable?>(null)
-        repeat(8) {
-            testThread {
-                try {
-                    check(start.await(10_000))
-                    repeat(5_000) { x.update { it + 1 } }
-                } catch (t: Throwable) {
-                    failure.store(t)
-                } finally {
-                    done.countDown()
-                }
-            }
+        runConcurrently(8, timeoutMs = 15_000) {
+            repeat(5_000) { x.update { it + 1 } }
         }
-        start.countDown()
-        check(done.await(15_000))
-        failure.load()?.let { throw it }
         assertEquals(40_000, x.value)
     }
 }

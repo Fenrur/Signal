@@ -3,14 +3,12 @@ package io.github.fenrur.signal
 import io.github.fenrur.signal.impl.DefaultMutableSignal
 import io.github.fenrur.signal.impl.CopyOnWriteArrayList
 import io.github.fenrur.signal.operators.*
-import kotlin.concurrent.atomics.*
 import kotlin.test.*
 
 /**
  * Threading tests for operator composition - chaining multiple operators together.
  * Verifies that complex operator chains work correctly under concurrent conditions.
  */
-@OptIn(ExperimentalAtomicApi::class)
 class OperatorCompositionThreadingTest {
 
     // =========================================================================
@@ -29,26 +27,13 @@ class OperatorCompositionThreadingTest {
         chain.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(30000)
-                repeat(50) { i ->
-                    source.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { threadId ->
+            repeat(50) { i -> source.value = threadId * 100 + i }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Chain should still be functional
         val before = chain.value
         source.value = 10
-        testSleep(50)
         assertEquals(before + 20, chain.value)
     }
 
@@ -102,21 +87,9 @@ class OperatorCompositionThreadingTest {
         chain.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(30000)
-                repeat(50) { i ->
-                    source.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { threadId ->
+            repeat(50) { i -> source.value = threadId * 100 + i }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Chain should still be functional
         assertNotNull(chain.value)

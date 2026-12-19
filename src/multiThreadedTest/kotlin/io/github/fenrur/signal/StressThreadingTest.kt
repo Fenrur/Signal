@@ -31,25 +31,12 @@ class StressThreadingTest {
         chain.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(30000)
-                repeat(25) { i ->
-                    source.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4, timeoutMs = 30_000) { threadId ->
+            repeat(25) { i -> source.value = threadId * 100 + i }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(30000))
 
         // Chain should still be functional
         source.value = 100
-        testSleep(100)
         assertEquals(150, chain.value)  // 100 + 50
     }
 
@@ -66,25 +53,12 @@ class StressThreadingTest {
         combined.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(20)
-
-        sources.forEachIndexed { idx, signal ->
-            testThread {
-                startLatch.await(30000)
-                repeat(10) { i ->
-                    signal.value = idx * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(sources.size, timeoutMs = 30_000) { idx ->
+            repeat(10) { i -> sources[idx].value = idx * 100 + i }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(30000))
 
         // Combined signal should still be functional
         sources[0].value = 999
-        testSleep(100)
         assertEquals(999, combined.value[0])
     }
 
@@ -125,35 +99,19 @@ class StressThreadingTest {
         val readCount = AtomicLong(0)
         val writeCount = AtomicLong(0)
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(8)
-
-        // 4 writers
-        repeat(4) {
-            testThread {
-                startLatch.await(30000)
+        runConcurrently(8, timeoutMs = 30_000) { worker ->
+            if (worker < 4) {
                 repeat(1000) { i ->
                     source.value = i
                     writeCount.incrementAndFetch()
                 }
-                doneLatch.countDown()
-            }
-        }
-
-        // 4 readers
-        repeat(4) {
-            testThread {
-                startLatch.await(30000)
+            } else {
                 repeat(1000) {
                     mapped.value
                     readCount.incrementAndFetch()
                 }
-                doneLatch.countDown()
             }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(30000))
 
         assertEquals(4000L, writeCount.load())
         assertEquals(4000L, readCount.load())
@@ -173,36 +131,19 @@ class StressThreadingTest {
         val subscribeCount = AtomicInt(0)
         val unsubscribeCount = AtomicInt(0)
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(8)
-
-        // 4 threads subscribing and unsubscribing
-        repeat(4) {
-            testThread {
-                startLatch.await(30000)
+        runConcurrently(8, timeoutMs = 30_000) { worker ->
+            if (worker < 4) {
                 repeat(100) {
                     val unsub = source.subscribe { }
                     subscribeCount.incrementAndFetch()
                     unsub()
                     unsubscribeCount.incrementAndFetch()
                 }
-                doneLatch.countDown()
+            } else {
+                val threadId = worker - 4
+                repeat(100) { i -> source.value = threadId * 100 + i }
             }
         }
-
-        // 4 threads updating
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(30000)
-                repeat(100) { i ->
-                    source.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(30000))
 
         assertEquals(400, subscribeCount.load())
         assertEquals(400, unsubscribeCount.load())
@@ -232,27 +173,14 @@ class StressThreadingTest {
         final.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(5)
-
-        sources.forEachIndexed { idx, signal ->
-            testThread {
-                startLatch.await(30000)
-                repeat(20) { i ->
-                    signal.value = idx * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(sources.size) { idx ->
+            repeat(20) { i -> sources[idx].value = idx * 100 + i }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Final signal should be consistent
         sources.forEachIndexed { idx, signal ->
             signal.value = idx * 10
         }
-        testSleep(100)
 
         // 0+10 + 10+20 + 20+30 + 30+40 = 10 + 30 + 50 + 70 = 160
         assertEquals(160, final.value)

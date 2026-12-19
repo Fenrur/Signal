@@ -2,17 +2,13 @@ package io.github.fenrur.signal
 
 import io.github.fenrur.signal.impl.CopyOnWriteArrayList
 import io.github.fenrur.signal.impl.DefaultMutableSignal
-import io.github.fenrur.signal.impl.FlattenSignal
-import io.github.fenrur.signal.impl.batch
 import io.github.fenrur.signal.operators.*
-import kotlin.concurrent.atomics.*
 import kotlin.test.*
 
 /**
  * Comprehensive thread-safety tests for all operators.
  * Tests cover concurrent read/write, subscription management, and error handling.
  */
-@OptIn(ExperimentalAtomicApi::class)
 class ComprehensiveThreadSafetyTest {
 
     // =========================================================================
@@ -105,33 +101,13 @@ class ComprehensiveThreadSafetyTest {
         }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        // Int writers
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    a.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { worker ->
+            val threadId = worker % 2
+            repeat(50) { i ->
+                if (worker < 2) a.value = threadId * 100 + i
+                else b.value = "thread$threadId-value$i"
             }
         }
-
-        // String writers
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    b.value = "thread$threadId-value$i"
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should be valid pairs
         assertTrue(emissions.isNotEmpty())
@@ -143,7 +119,6 @@ class ComprehensiveThreadSafetyTest {
         // Signal should still be functional
         a.value = 999
         b.value = "final"
-        testSleep(50)
         assertEquals(999 to "final", zipped.value)
     }
 
@@ -162,21 +137,9 @@ class ComprehensiveThreadSafetyTest {
         }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(5)
-
-        signals.forEachIndexed { idx, signal ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    signal.value = idx * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(signals.size) { idx ->
+            repeat(50) { i -> signals[idx].value = idx * 100 + i }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should have 5 elements
         assertTrue(emissions.isNotEmpty())
@@ -186,13 +149,19 @@ class ComprehensiveThreadSafetyTest {
 
         // Signal should still be functional
         signals[0].value = 1000
-        testSleep(50)
         assertEquals(1000, combined.value[0])
     }
 
     // =========================================================================
     // BOOLEAN OPERATORS THREAD-SAFETY
     // =========================================================================
+
+    private fun writeBooleansConcurrently(a: MutableSignal<Boolean>, b: MutableSignal<Boolean>) {
+        runConcurrently(4) { worker ->
+            if (worker < 2) repeat(100) { a.value = it % 2 == 0 }
+            else repeat(100) { b.value = it % 3 == 0 }
+        }
+    }
 
     @Test
     fun `concurrent - and operator thread safety`() = repeat(5) {
@@ -204,31 +173,7 @@ class ComprehensiveThreadSafetyTest {
         result.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = i % 2 == 0
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i % 3 == 0
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
+        writeBooleansConcurrently(a, b)
 
         // All emissions should be valid booleans
         assertTrue(emissions.isNotEmpty())
@@ -236,11 +181,9 @@ class ComprehensiveThreadSafetyTest {
         // Final state should be consistent
         a.value = true
         b.value = true
-        testSleep(50)
         assertTrue(result.value)
 
         a.value = false
-        testSleep(50)
         assertFalse(result.value)
     }
 
@@ -254,40 +197,14 @@ class ComprehensiveThreadSafetyTest {
         result.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = i % 2 == 0
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i % 3 == 0
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
+        writeBooleansConcurrently(a, b)
 
         // Final state should be consistent
         a.value = false
         b.value = false
-        testSleep(50)
         assertFalse(result.value)
 
         a.value = true
-        testSleep(50)
         assertTrue(result.value)
     }
 
@@ -297,40 +214,14 @@ class ComprehensiveThreadSafetyTest {
         val b = DefaultMutableSignal(false)
         val result = a.xor(b)
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = i % 2 == 0
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i % 3 == 0
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
+        writeBooleansConcurrently(a, b)
 
         // Final state should be consistent
         a.value = true
         b.value = false
-        testSleep(50)
         assertTrue(result.value)
 
         b.value = true
-        testSleep(50)
         assertFalse(result.value)
     }
 
@@ -343,29 +234,15 @@ class ComprehensiveThreadSafetyTest {
         negated.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    source.value = i % 2 == 0
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) {
+            repeat(100) { i -> source.value = i % 2 == 0 }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Final state should be consistent
         source.value = true
-        testSleep(50)
         assertFalse(negated.value)
 
         source.value = false
-        testSleep(50)
         assertTrue(negated.value)
     }
 
@@ -383,36 +260,15 @@ class ComprehensiveThreadSafetyTest {
         sum.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            val source = if (worker < 2) a else b
+            val threadId = worker % 2
+            repeat(100) { i -> source.value = threadId * 100 + i }
         }
-
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = threadId * 100 + i
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Final state should be consistent
         a.value = 10
         b.value = 20
-        testSleep(50)
         assertEquals(30, sum.value)
     }
 
@@ -422,35 +278,13 @@ class ComprehensiveThreadSafetyTest {
         val b = DefaultMutableSignal(0)
         val diff = a - b
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = i
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            val source = if (worker < 2) a else b
+            repeat(100) { i -> source.value = i }
         }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         a.value = 50
         b.value = 30
-        testSleep(50)
         assertEquals(20, diff.value)
     }
 
@@ -460,35 +294,13 @@ class ComprehensiveThreadSafetyTest {
         val b = DefaultMutableSignal(1)
         val product = a * b
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = i + 1
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            val source = if (worker < 2) a else b
+            repeat(100) { i -> source.value = i + 1 }
         }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i + 1
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         a.value = 7
         b.value = 8
-        testSleep(50)
         assertEquals(56, product.value)
     }
 
@@ -498,35 +310,15 @@ class ComprehensiveThreadSafetyTest {
         val b = DefaultMutableSignal(1)
         val quotient = a / b
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = (i + 1) * 10
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { worker ->
+            repeat(100) { i ->
+                if (worker < 2) a.value = (i + 1) * 10
+                else b.value = i + 1 // Avoid division by zero
             }
         }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i + 1 // Avoid division by zero
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         a.value = 100
         b.value = 5
-        testSleep(50)
         assertEquals(20, quotient.value)
     }
 
@@ -536,35 +328,13 @@ class ComprehensiveThreadSafetyTest {
         val b = DefaultMutableSignal(1)
         val remainder = a % b
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    a.value = i + 1
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            val source = if (worker < 2) a else b
+            repeat(100) { i -> source.value = i + 1 }
         }
-
-        repeat(2) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    b.value = i + 1 // Avoid division by zero
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         a.value = 17
         b.value = 5
-        testSleep(50)
         assertEquals(2, remainder.value)
     }
 
@@ -581,28 +351,17 @@ class ComprehensiveThreadSafetyTest {
         filtered.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    source.value = if (i % 3 == 0) null else threadId * 100 + i
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { threadId ->
+            repeat(100) { i ->
+                source.value = if (i % 3 == 0) null else threadId * 100 + i
             }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should be non-null
         assertTrue(emissions.all { it != null })
 
         // Signal should still be functional
         source.value = 42
-        testSleep(50)
         assertEquals(42, filtered.value)
     }
 
@@ -619,28 +378,17 @@ class ComprehensiveThreadSafetyTest {
         filtered.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(100) { i ->
-                    source.value = if (i % 2 == 0) "str-$threadId-$i" else i
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { threadId ->
+            repeat(100) { i ->
+                source.value = if (i % 2 == 0) "str-$threadId-$i" else i
             }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should be strings
         assertTrue(emissions.all { it is String })
 
         // Signal should still be functional
         source.value = "final"
-        testSleep(50)
         assertEquals("final", filtered.value)
     }
 
@@ -690,26 +438,13 @@ class ComprehensiveThreadSafetyTest {
         reduced.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(25) { i ->
-                    source.value = i + 1
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) {
+            repeat(25) { i -> source.value = i + 1 }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Signal should still be functional
         val currentValue = reduced.value
         source.value = 10
-        testSleep(50)
         assertEquals(currentValue + 10, reduced.value)
     }
 
@@ -726,21 +461,11 @@ class ComprehensiveThreadSafetyTest {
         withDefault.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    source.value = if (i % 3 == 0) null else threadId * 100 + i
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { threadId ->
+            repeat(50) { i ->
+                source.value = if (i % 3 == 0) null else threadId * 100 + i
             }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // No emissions should contain null (0 when null)
         emissions.forEach { v ->
@@ -749,11 +474,9 @@ class ComprehensiveThreadSafetyTest {
 
         // Signal should still be functional
         source.value = null
-        testSleep(50)
         assertEquals(0, withDefault.value)
 
         source.value = 42
-        testSleep(50)
         assertEquals(42, withDefault.value)
     }
 
@@ -771,40 +494,20 @@ class ComprehensiveThreadSafetyTest {
         result.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    primary.value = if (i % 3 == 0) null else threadId * 100 + i
-                }
-                doneLatch.countDown()
+        runConcurrently(4) { worker ->
+            val threadId = worker % 2
+            repeat(50) { i ->
+                if (worker < 2) primary.value = if (i % 3 == 0) null else threadId * 100 + i
+                else fallback.value = threadId * 1000 + i
             }
         }
-
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    fallback.value = threadId * 1000 + i
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Signal should still be functional
         primary.value = null
         fallback.value = 100
-        testSleep(50)
         assertEquals(100, result.value)
 
         primary.value = 50
-        testSleep(50)
         assertEquals(50, result.value)
     }
 
@@ -824,24 +527,8 @@ class ComprehensiveThreadSafetyTest {
     @Test
     fun `concurrent - increment operator thread safety`() = repeat(5) {
         val signal = DefaultMutableSignal(0)
-        val incrementCount = AtomicInt(0)
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) {
-                    signal.increment()
-                    incrementCount.incrementAndFetch()
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
+        runConcurrently(4) { repeat(100) { signal.increment() } }
 
         // All increments should be reflected (atomic update)
         assertEquals(400, signal.value)
@@ -850,24 +537,8 @@ class ComprehensiveThreadSafetyTest {
     @Test
     fun `concurrent - decrement operator thread safety`() = repeat(5) {
         val signal = DefaultMutableSignal(1000)
-        val decrementCount = AtomicInt(0)
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) {
-            testThread {
-                startLatch.await(10000)
-                repeat(100) {
-                    signal.decrement()
-                    decrementCount.incrementAndFetch()
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
+        runConcurrently(4) { repeat(100) { signal.decrement() } }
 
         // All decrements should be reflected
         assertEquals(600, signal.value)
@@ -877,21 +548,9 @@ class ComprehensiveThreadSafetyTest {
     fun `concurrent - list add operator thread safety`() = repeat(5) {
         val signal = DefaultMutableSignal(emptyList<Int>())
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    signal.add(threadId * 100 + i)
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { threadId ->
+            repeat(50) { i -> signal.add(threadId * 100 + i) }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All elements should be added
         assertEquals(200, signal.value.size)
@@ -907,36 +566,16 @@ class ComprehensiveThreadSafetyTest {
         val b = DefaultMutableSignal("World")
         val concat = a + b
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    a.value = "A$threadId-$i"
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { worker ->
+            val source = if (worker < 2) a else b
+            val prefix = if (worker < 2) "A" else "B"
+            val threadId = worker % 2
+            repeat(50) { i -> source.value = "$prefix$threadId-$i" }
         }
-
-        repeat(2) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    b.value = "B$threadId-$i"
-                }
-                doneLatch.countDown()
-            }
-        }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Final state should be consistent
         a.value = "Hello"
         b.value = "World"
-        testSleep(50)
         assertEquals("HelloWorld", concat.value)
     }
 
@@ -949,28 +588,15 @@ class ComprehensiveThreadSafetyTest {
         length.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    source.value = "thread$threadId-value$i"
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { threadId ->
+            repeat(50) { i -> source.value = "thread$threadId-value$i" }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All lengths should be positive
         assertTrue(emissions.all { it >= 0 })
 
         // Final state
         source.value = "test"
-        testSleep(50)
         assertEquals(4, length.value)
     }
 
@@ -983,25 +609,12 @@ class ComprehensiveThreadSafetyTest {
         val source = DefaultMutableSignal(listOf(1, 2, 3))
         val size = source.size()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    source.value = List(i + 1) { threadId * 100 + it }
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { threadId ->
+            repeat(50) { i -> source.value = List(i + 1) { threadId * 100 + it } }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // Final state
         source.value = listOf(1, 2, 3, 4, 5)
-        testSleep(50)
         assertEquals(5, size.value)
     }
 
@@ -1014,21 +627,9 @@ class ComprehensiveThreadSafetyTest {
         doubled.subscribe { r -> r.onSuccess { emissions.add(it) } }
         emissions.clear()
 
-        val startLatch = TestCountDownLatch(1)
-        val doneLatch = TestCountDownLatch(4)
-
-        repeat(4) { threadId ->
-            testThread {
-                startLatch.await(10000)
-                repeat(50) { i ->
-                    source.value = listOf(threadId, i, threadId + i)
-                }
-                doneLatch.countDown()
-            }
+        runConcurrently(4) { threadId ->
+            repeat(50) { i -> source.value = listOf(threadId, i, threadId + i) }
         }
-
-        startLatch.countDown()
-        assertTrue(doneLatch.await(10000))
 
         // All emissions should be correctly doubled
         emissions.forEach { list ->
@@ -1037,7 +638,6 @@ class ComprehensiveThreadSafetyTest {
 
         // Final state
         source.value = listOf(1, 2, 3)
-        testSleep(50)
         assertEquals(listOf(2, 4, 6), doubled.value.toList())
     }
 }
