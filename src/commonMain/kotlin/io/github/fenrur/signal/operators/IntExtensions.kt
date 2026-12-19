@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.impl.checkedDivisor
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 import kotlin.math.sign
@@ -35,20 +36,14 @@ operator fun Signal<Int>.times(other: Signal<Int>): Signal<Int> =
  */
 @JvmName("divInt")
 operator fun Signal<Int>.div(other: Signal<Int>): Signal<Int> =
-    combine(this, other) { a, b ->
-        if (b == 0) throw ArithmeticException("Division by zero")
-        a / b
-    }
+    combine(this, other) { a, b -> a / checkedDivisor(b) }
 
 /**
  * Remainder of two numeric signals.
  */
 @JvmName("remInt")
 operator fun Signal<Int>.rem(other: Signal<Int>): Signal<Int> =
-    combine(this, other) { a, b ->
-        if (b == 0) throw ArithmeticException("Division by zero")
-        a % b
-    }
+    combine(this, other) { a, b -> a % checkedDivisor(b) }
 
 /**
  * Coerces value to be within a range.
@@ -118,17 +113,11 @@ operator fun Signal<Int>.times(other: Int): Signal<Int> = map { it * other }
 
 @JvmName("divIntValue")
 operator fun Signal<Int>.div(other: Int): Signal<Int> =
-    map {
-        if (other == 0) throw ArithmeticException("Division by zero")
-        it / other
-    }
+    map { it / checkedDivisor(other) }
 
 @JvmName("remIntValue")
 operator fun Signal<Int>.rem(other: Int): Signal<Int> =
-    map {
-        if (other == 0) throw ArithmeticException("Division by zero")
-        it % other
-    }
+    map { it % checkedDivisor(other) }
 
 @JvmName("unaryPlusInt")
 operator fun Signal<Int>.unaryPlus(): Signal<Int> = map { +it }

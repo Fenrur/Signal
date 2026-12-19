@@ -86,23 +86,20 @@ internal class ReadPass {
             is DefaultMutableSignal<T> -> signal.snapshot()
             is StateFlowSignal<T> -> signal.snapshot()
             is MutableStateFlowSignal<T> -> signal.snapshot()
-            is SourceSignalNode -> {
-                val revision = signal.version
-                val result = runCatching { signal.value }
-                if (revision != signal.version) throw Retry()
-                Snapshot(revision, result)
-            }
-            is ComputedSignalNode -> {
-                val revision = signal.version
-                val result = runCatching { signal.value }
-                if (revision != signal.version) throw Retry()
-                Snapshot(revision, result)
-            }
+            is SourceSignalNode -> versioned(signal) { signal.version }
+            is ComputedSignalNode -> versioned(signal) { signal.version }
             else -> {
                 hasExternalInput = true
                 Delegation.read(signal)
             }
         }
+
+    private inline fun <T> versioned(signal: Signal<T>, version: () -> Long): Snapshot<T> {
+        val revision = version()
+        val result = runCatching { signal.value }
+        if (revision != version()) throw Retry()
+        return Snapshot(revision, result)
+    }
 
     // Only check the leaves we actually read. An unrelated write (for example
     // a logging counter inside a transform) must not force another evaluation.

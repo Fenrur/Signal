@@ -29,7 +29,14 @@ internal class NotificationTrigger private constructor(
         return !current.result.sameResult(primary.snapshot.result) && current.triggeredSince(primary.snapshot)
     }
 
-    class Progress(val trigger: NotificationTrigger, val changed: Boolean)
+    class Progress(val trigger: NotificationTrigger, val changed: Boolean) {
+        // Retain the previous value for a secondary-only change, but always
+        // advance the revision and the nested triggers of this observer.
+        fun <T> applyTo(previous: Snapshot<T>, next: Snapshot<T>): Snapshot<T> {
+            if (changed && trigger === next.trigger) return next
+            return Snapshot(next.version, if (changed) next.result else previous.result, trigger, next.stateful)
+        }
+    }
 
     // Advance every level, including when a parent suppresses an equal result.
     // In that case the child still needs its new baseline for the next write.
@@ -59,11 +66,8 @@ internal class NotificationTrigger private constructor(
                 if (a === b) continue
                 if (a.trigger != null && b.trigger != null) {
                     val child = callRecursive(a.trigger to b.trigger)
-                    // A secondary-only change is readable but has not reached
-                    // this observer. Keep the last observed result on that edge.
-                    if (!child.changed || child.trigger !== b.trigger) {
-                        val value = if (child.changed) b.result else a.result
-                        val retained = Snapshot(b.version, value, child.trigger, b.stateful)
+                    val retained = child.applyTo(a, b)
+                    if (retained !== b) {
                         if (adjusted == null) adjusted = next.inputs.toMutableList()
                         adjusted[i] = Input(after.signal, retained)
                     }

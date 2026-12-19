@@ -1,7 +1,6 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.Signal
-import kotlin.concurrent.atomics.AtomicBoolean
 
 /** Tracks the selected signal independently from whether it has a live subscription. */
 class FlattenSignal<T>(
@@ -15,12 +14,8 @@ class FlattenSignal<T>(
     // must never turn a historical selection into a subscription.
     internal override fun onDemand(installed: List<Signal<*>>?) = installed ?: sources
 
-    private val restoreSelection = object : EffectNode {
-        private val pending = AtomicBoolean(false)
-        override fun markPending() = pending.compareAndSet(false, true)
-
-        override fun execute() {
-            pending.store(false)
+    private val restoreSelection = object : CoalescedEffect() {
+        override fun run() {
             if (hasDemand && !isClosed) ReadPass.notification(this@FlattenSignal)
         }
     }

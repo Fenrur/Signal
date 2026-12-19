@@ -136,7 +136,7 @@ object SignalGraph {
                         graphContext.execute(effect)
                     } catch (error: Throwable) {
                         // Surface unexpected failures only after independent work has run.
-                        if (failure == null) failure = error else failure.addSuppressed(error)
+                        failure = failure.withFailure(error)
                     }
                 }
             } finally {

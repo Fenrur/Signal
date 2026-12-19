@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.impl.checkedDivisor
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -31,31 +32,19 @@ operator fun Signal<ULong>.times(other: ULong): Signal<ULong> = map { it * other
 
 @JvmName("divULong")
 operator fun Signal<ULong>.div(other: Signal<ULong>): Signal<ULong> =
-    combine(this, other) { a, b ->
-        if (b == 0uL) throw ArithmeticException("Division by zero")
-        a / b
-    }
+    combine(this, other) { a, b -> a / checkedDivisor(b) }
 
 @JvmName("divULongValue")
 operator fun Signal<ULong>.div(other: ULong): Signal<ULong> =
-    map {
-        if (other == 0uL) throw ArithmeticException("Division by zero")
-        it / other
-    }
+    map { it / checkedDivisor(other) }
 
 @JvmName("remULong")
 operator fun Signal<ULong>.rem(other: Signal<ULong>): Signal<ULong> =
-    combine(this, other) { a, b ->
-        if (b == 0uL) throw ArithmeticException("Division by zero")
-        a % b
-    }
+    combine(this, other) { a, b -> a % checkedDivisor(b) }
 
 @JvmName("remULongValue")
 operator fun Signal<ULong>.rem(other: ULong): Signal<ULong> =
-    map {
-        if (other == 0uL) throw ArithmeticException("Division by zero")
-        it % other
-    }
+    map { it % checkedDivisor(other) }
 
 @JvmName("gtULong")
 infix fun Signal<ULong>.gt(other: Signal<ULong>): Signal<Boolean> =

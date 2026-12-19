@@ -28,14 +28,14 @@ class ArithmeticContractMatrixTest {
                     right.value = b
                     val case = "$a $symbol $b"
                     if (b == integerZero && (symbol == "/" || symbol == "%")) {
+                        assertIs<ArithmeticException>(seen?.exceptionOrNull(), case)
                         assertFailsWith<ArithmeticException>(case) { constant(left, b).value }
                         assertFailsWith<ArithmeticException>(case) { result.value }
-                        assertIs<ArithmeticException>(seen?.exceptionOrNull(), case)
                     } else {
                         val value = expected(a, b)
+                        assertEquals(value, seen?.getOrThrow(), "Subscription $case")
                         assertEquals(value, constant(left, b).value, "Constant $case")
                         assertEquals(value, result.value, "Reactive $case")
-                        assertEquals(value, seen?.getOrThrow(), "Subscription $case")
                     }
                 }
             }

@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.impl.checkedDivisor
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 import kotlin.math.sign
@@ -23,17 +24,11 @@ operator fun Signal<Long>.times(other: Signal<Long>): Signal<Long> =
 
 @JvmName("divLong")
 operator fun Signal<Long>.div(other: Signal<Long>): Signal<Long> =
-    combine(this, other) { a, b ->
-        if (b == 0L) throw ArithmeticException("Division by zero")
-        a / b
-    }
+    combine(this, other) { a, b -> a / checkedDivisor(b) }
 
 @JvmName("remLong")
 operator fun Signal<Long>.rem(other: Signal<Long>): Signal<Long> =
-    combine(this, other) { a, b ->
-        if (b == 0L) throw ArithmeticException("Division by zero")
-        a % b
-    }
+    combine(this, other) { a, b -> a % checkedDivisor(b) }
 
 @JvmName("coerceInLong")
 fun Signal<Long>.coerceIn(min: Signal<Long>, max: Signal<Long>): Signal<Long> =
@@ -82,17 +77,11 @@ operator fun Signal<Long>.times(other: Long): Signal<Long> = map { it * other }
 
 @JvmName("divLongValue")
 operator fun Signal<Long>.div(other: Long): Signal<Long> =
-    map {
-        if (other == 0L) throw ArithmeticException("Division by zero")
-        it / other
-    }
+    map { it / checkedDivisor(other) }
 
 @JvmName("remLongValue")
 operator fun Signal<Long>.rem(other: Long): Signal<Long> =
-    map {
-        if (other == 0L) throw ArithmeticException("Division by zero")
-        it % other
-    }
+    map { it % checkedDivisor(other) }
 
 @JvmName("unaryPlusLong")
 operator fun Signal<Long>.unaryPlus(): Signal<Long> = map { +it }

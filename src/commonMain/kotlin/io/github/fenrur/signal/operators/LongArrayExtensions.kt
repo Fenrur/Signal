@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.impl.checkIndex
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -47,7 +48,7 @@ fun Signal<LongArray>.contentEquals(other: Signal<LongArray>): Signal<Boolean> =
 @JvmName("setLongArray")
 operator fun MutableSignal<LongArray>.set(index: Int, value: Long) {
     update { values ->
-        if (index !in values.indices) throw IndexOutOfBoundsException("Index $index, size ${values.size}")
+        checkIndex(index, values.size)
         if (values[index] == value) values
         else values.copyOf().also { it[index] = value }
     }

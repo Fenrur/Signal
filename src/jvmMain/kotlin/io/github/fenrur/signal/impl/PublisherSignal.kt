@@ -4,13 +4,20 @@ import io.github.fenrur.signal.CloseObservable
 import io.github.fenrur.signal.Signal
 import io.github.fenrur.signal.SubscribeListener
 import io.github.fenrur.signal.UnSubscriber
-import java.util.concurrent.atomic.AtomicBoolean
 
 // Readable failures are terminal. This one transient state must preserve
 // demand even through a public Signal facade that delegates value and subscribe.
 internal class AwaitingPublisherValue : IllegalStateException(
     "Publisher has no value yet. Supply an initial value for immediate reads"
 )
+
+// Absence is distinct from a typed, explicitly nullable initial value.
+internal fun <T> initialSnapshot(initial: T): Snapshot<T> = Snapshot(0, Result.success(initial))
+
+internal fun <T> legacyInitialSnapshot(initial: T?, hasInitial: Boolean): Snapshot<T>? {
+    if (!hasInitial) return null
+    return initialSnapshot(requireNotNull(initial) { "Use withInitial for a nullable initial value" })
+}
 
 /**
  * Shared lifecycle for the JDK Flow and Reactive Streams adapters. The protocol
@@ -34,8 +41,6 @@ internal class PublisherSignal<T>(
     }
 
     private val lock = Any()
-    private val listeners = ListenerList<T>(::disconnectIfIdle)
-    private val targets = CopyOnWriteArrayList<DirtyMarkable>()
     private var active: Connection? = null
     private var finished = false
 
@@ -46,6 +51,7 @@ internal class PublisherSignal<T>(
     @Volatile
     // null means waiting. An initial null is a *present* successful snapshot.
     private var current: Snapshot<T>? = initial
+    private val observers = SourceObservers(this, ::disconnectIfIdle) { current }
 
     override val version: Long get() = current?.version ?: 0L
 
@@ -54,20 +60,6 @@ internal class PublisherSignal<T>(
             val state = current ?: throw AwaitingPublisherValue()
             return state.result.getOrThrow()
         }
-
-    private val listenerEffect = object : EffectNode {
-        private val pending = AtomicBoolean()
-
-        override fun markPending(): Boolean = pending.compareAndSet(false, true)
-
-        override fun execute() {
-            pending.set(false)
-            val sampled = current ?: return
-            if (isClosed) return
-            if (SignalGraph.isInBatch() || current !== sampled) SignalGraph.scheduleEffect(this)
-            else listeners.emit(sampled)
-        }
-    }
 
     private inner class Connection : Observer<T> {
         var cancel: UnSubscriber? = null
@@ -109,7 +101,7 @@ internal class PublisherSignal<T>(
                 if (current != null) return
                 current = Snapshot(1, Result.failure(NoSuchElementException("Publisher completed without a value")))
             }
-            notifyObservers()
+            observers.publish()
         }
 
         private fun finish() {
@@ -143,24 +135,16 @@ internal class PublisherSignal<T>(
                 try {
                     cleanup?.invoke()
                 } finally {
-                    notifyObservers()
+                    observers.publish()
                 }
                 return
-            }
-        }
-
-        private fun notifyObservers() {
-            SignalGraph.incrementGlobalVersion()
-            batch {
-                for (target in targets) target.markDirty()
-                if (!listeners.isEmpty) SignalGraph.scheduleEffect(listenerEffect)
             }
         }
     }
 
     private fun ensureSubscribed() {
         val connection = synchronized(lock) {
-            if (isClosed || finished || active != null || (listeners.isEmpty && targets.isEmpty())) return
+            if (isClosed || finished || active != null || !observers.hasObservers) return
             Connection().also { active = it }
         }
         try {
@@ -172,20 +156,20 @@ internal class PublisherSignal<T>(
 
     private fun disconnectIfIdle() {
         val cancel = synchronized(lock) {
-            if (!listeners.isEmpty || targets.isNotEmpty()) return
+            if (observers.hasObservers) return
             active?.cancel.also { active = null }
         }
         cancel?.invoke()
     }
 
-    override fun onClose(listener: () -> Unit): UnSubscriber = listeners.closeListeners.register(listener)
+    override fun onClose(listener: () -> Unit): UnSubscriber = observers.listeners.closeListeners.register(listener)
 
     override fun subscribe(listener: SubscribeListener<T>): UnSubscriber {
         if (isClosed) return {}
         // Register before requesting. A synchronous publisher may deliver
         // multiple items and a terminal signal before connect() returns.
         val remove = try {
-            listeners.subscribe(listener) { if (isClosed) null else current }
+            observers.listeners.subscribe(listener) { if (isClosed) null else current }
         } catch (error: Throwable) {
             // The initial callback may have removed the last other listener.
             disposeAll(listOf(::disconnectIfIdle), error)
@@ -205,13 +189,13 @@ internal class PublisherSignal<T>(
     override fun addTarget(target: DirtyMarkable) {
         synchronized(lock) {
             if (isClosed) return
-            targets += target
+            observers.targets += target
         }
         ensureSubscribed()
     }
 
     override fun removeTarget(target: DirtyMarkable) {
-        targets -= target
+        observers.targets -= target
         disconnectIfIdle()
     }
 
@@ -219,10 +203,10 @@ internal class PublisherSignal<T>(
         val cancel = synchronized(lock) {
             if (isClosed) return
             isClosed = true
-            targets.clear()
+            observers.targets.clear()
             active?.cancel.also { active = null }
         }
-        listeners.clear()
+        observers.listeners.clear()
         cancel?.invoke()
     }
 

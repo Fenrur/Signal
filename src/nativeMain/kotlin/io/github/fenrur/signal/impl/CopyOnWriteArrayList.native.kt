@@ -9,52 +9,31 @@ actual class CopyOnWriteArrayList<E> actual constructor() : AbstractMutableList<
 
     actual override fun get(index: Int): E = ref.load()[index]
 
-    actual override fun add(index: Int, element: E) {
+    // A competing edit invalidates both the copy and the return value.
+    // Retry the entire operation on a fresh snapshot.
+    private inline fun <R> edit(
+        beforeCopy: (List<E>) -> Unit = {},
+        change: (ArrayList<E>) -> R
+    ): R {
         while (true) {
             val current = ref.load()
+            beforeCopy(current)
             val next = ArrayList(current)
-            next.add(index, element)
-            if (ref.compareAndSet(current, next)) return
+            val result = change(next)
+            if (ref.compareAndSet(current, next)) return result
         }
     }
 
-    actual override fun removeAt(index: Int): E {
-        while (true) {
-            val current = ref.load()
-            val removed = current[index]
-            val next = ArrayList(current)
-            next.removeAt(index)
-            if (ref.compareAndSet(current, next)) return removed
-        }
-    }
+    actual override fun add(index: Int, element: E) = edit { it.add(index, element) }
 
-    actual override fun set(index: Int, element: E): E {
-        while (true) {
-            val current = ref.load()
-            val old = current[index]
-            val next = ArrayList(current)
-            next[index] = element
-            if (ref.compareAndSet(current, next)) return old
-        }
-    }
+    actual override fun removeAt(index: Int): E = edit { it.removeAt(index) }
 
-    actual override fun add(element: E): Boolean {
-        while (true) {
-            val current = ref.load()
-            val next = ArrayList(current)
-            next.add(element)
-            if (ref.compareAndSet(current, next)) return true
-        }
-    }
+    actual override fun set(index: Int, element: E): E = edit { it.set(index, element) }
+
+    actual override fun add(element: E): Boolean = edit { it.add(element) }
 
     actual override fun remove(element: E): Boolean {
-        while (true) {
-            val current = ref.load()
-            if (element !in current) return false
-            val next = ArrayList(current)
-            next.remove(element)
-            if (ref.compareAndSet(current, next)) return true
-        }
+        return edit(beforeCopy = { if (element !in it) return false }) { it.remove(element) }
     }
 
     actual override fun clear() {

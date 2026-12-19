@@ -23,13 +23,7 @@ class ReactiveStreamsSignal<T> private constructor(
         initial: T? = null,
         hasInitial: Boolean = initial != null,
         request: Long = Long.MAX_VALUE
-    ) : this(
-        publisher,
-        if (hasInitial) Snapshot(0, Result.success(requireNotNull(initial) {
-            "Use withInitial for a nullable initial value"
-        })) else null,
-        request
-    )
+    ) : this(publisher, legacyInitialSnapshot(initial, hasInitial), request)
 
     private constructor(
         publisher: Publisher<T>,
@@ -48,7 +42,7 @@ class ReactiveStreamsSignal<T> private constructor(
 
     companion object {
         fun <T> withInitial(publisher: Publisher<T>, initial: T, request: Long = Long.MAX_VALUE): ReactiveStreamsSignal<T> =
-            ReactiveStreamsSignal(publisher, Snapshot(0, Result.success(initial)), request)
+            ReactiveStreamsSignal(publisher, initialSnapshot(initial), request)
 
         fun <T> withoutInitial(publisher: Publisher<T>, request: Long = Long.MAX_VALUE): ReactiveStreamsSignal<T> =
             ReactiveStreamsSignal(publisher, null, request)

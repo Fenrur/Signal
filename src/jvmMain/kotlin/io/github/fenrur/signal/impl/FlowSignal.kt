@@ -21,13 +21,7 @@ class FlowSignal<T> private constructor(
         initial: T? = null,
         hasInitial: Boolean = initial != null,
         request: Long = Long.MAX_VALUE
-    ) : this(
-        publisher,
-        if (hasInitial) Snapshot(0, Result.success(requireNotNull(initial) {
-            "Use withInitial for a nullable initial value"
-        })) else null,
-        request
-    )
+    ) : this(publisher, legacyInitialSnapshot(initial, hasInitial), request)
 
     private constructor(
         publisher: Flow.Publisher<T>,
@@ -46,7 +40,7 @@ class FlowSignal<T> private constructor(
 
     companion object {
         fun <T> withInitial(publisher: Flow.Publisher<T>, initial: T, request: Long = Long.MAX_VALUE): FlowSignal<T> =
-            FlowSignal(publisher, Snapshot(0, Result.success(initial)), request)
+            FlowSignal(publisher, initialSnapshot(initial), request)
 
         fun <T> withoutInitial(publisher: Flow.Publisher<T>, request: Long = Long.MAX_VALUE): FlowSignal<T> =
             FlowSignal(publisher, null, request)

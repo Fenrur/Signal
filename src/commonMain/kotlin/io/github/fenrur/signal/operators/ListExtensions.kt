@@ -5,7 +5,8 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
-import io.github.fenrur.signal.impl.*
+import io.github.fenrur.signal.impl.CombinedListSignal
+import io.github.fenrur.signal.impl.checkIndex
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -155,10 +156,7 @@ fun <T> MutableSignal<List<T>>.remove(element: T) {
  * Removes the element at [index]. An invalid index throws [IndexOutOfBoundsException].
  */
 fun <T> MutableSignal<List<T>>.removeAt(index: Int) {
-    update { list ->
-        list.checkIndex(index)
-        list.toMutableList().apply { removeAt(index) }
-    }
+    editAt(index) { removeAt(index) }
 }
 
 /**
@@ -173,30 +171,33 @@ fun <T> MutableSignal<List<T>>.clearList() {
 @JvmName("lastIndexList")
 fun <T> Signal<List<T>>.lastIndex(): Signal<Int> = map { it.lastIndex }
 
-// A raw out-of-bounds array access can trap the Wasm runtime before a signal
-// can turn the exception into Result.failure. Validate against this snapshot.
-private fun List<*>.checkIndex(index: Int, allowEnd: Boolean = false) {
-    if (index < 0 || index > size || (!allowEnd && index == size)) {
-        throw IndexOutOfBoundsException("Index $index, size $size")
+private inline fun <T> MutableSignal<List<T>>.editAt(
+    index: Int,
+    allowEnd: Boolean = false,
+    crossinline edit: MutableList<T>.() -> Unit
+) {
+    update { list ->
+        checkIndex(index, list.size, allowEnd)
+        list.toMutableList().apply { edit() }
     }
 }
 
 private fun <T> List<T>.checkedGet(index: Int): T {
-    checkIndex(index)
+    checkIndex(index, size)
     return this[index]
 }
 
 private fun <T> List<T>.checkedSubList(from: Int, to: Int): List<T> {
-    checkIndex(from, allowEnd = true)
-    checkIndex(to, allowEnd = true)
+    checkIndex(from, size, allowEnd = true)
+    checkIndex(to, size, allowEnd = true)
     require(from <= to) { "Start index exceeds end index" }
     return subList(from, to).toList()
 }
 
 private fun <T> List<T>.checkedSlice(indices: IntRange): List<T> {
     if (indices.isEmpty()) return emptyList()
-    checkIndex(indices.first)
-    checkIndex(indices.last)
+    checkIndex(indices.first, size)
+    checkIndex(indices.last, size)
     return slice(indices)
 }
 
@@ -298,10 +299,7 @@ operator fun <T> Signal<List<T>>.minus(other: Signal<Collection<T>>): Signal<Lis
 
 @JvmName("setList")
 operator fun <T> MutableSignal<List<T>>.set(index: Int, value: T) {
-    update { list ->
-        list.checkIndex(index)
-        list.toMutableList().apply { set(index, value) }
-    }
+    editAt(index) { set(index, value) }
 }
 
 @JvmName("updateAtList")
@@ -314,18 +312,12 @@ fun <T> MutableSignal<List<T>>.updateAt(index: Int, transform: (T) -> T) {
 
 @JvmName("addListAt")
 fun <T> MutableSignal<List<T>>.add(index: Int, element: T) {
-    update { list ->
-        list.checkIndex(index, allowEnd = true)
-        list.toMutableList().apply { add(index, element) }
-    }
+    editAt(index, allowEnd = true) { add(index, element) }
 }
 
 @JvmName("addAllListAt")
 fun <T> MutableSignal<List<T>>.addAll(index: Int, elements: Collection<T>) {
-    update { list ->
-        list.checkIndex(index, allowEnd = true)
-        list.toMutableList().apply { addAll(index, elements) }
-    }
+    editAt(index, allowEnd = true) { addAll(index, elements) }
 }
 
 @JvmName("removeAllList")
@@ -356,8 +348,8 @@ fun <T> MutableSignal<List<T>>.replaceAll(transform: (T) -> T) {
 @JvmName("swapList")
 fun <T> MutableSignal<List<T>>.swap(first: Int, second: Int) {
     update { list ->
-        list.checkIndex(first)
-        list.checkIndex(second)
+        checkIndex(first, list.size)
+        checkIndex(second, list.size)
         list.toMutableList().apply {
             set(first, list[second])
             set(second, list[first])

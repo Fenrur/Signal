@@ -1,7 +1,6 @@
 package io.github.fenrur.signal.impl
 
 import io.github.fenrur.signal.Signal
-import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 
 /**
@@ -21,12 +20,8 @@ class WithLatestFromSignal<A, B, R>(
 
     // Upstream invalidation can be speculative (e.g. a map to parity).
     // Only propagate to observers and descendants after the primary changes.
-    private val trigger = object : EffectNode {
-        private val pending = AtomicBoolean(false)
-        override fun markPending() = pending.compareAndSet(false, true)
-
-        override fun execute() {
-            pending.store(false)
+    private val trigger = object : CoalescedEffect() {
+        override fun run() {
             if (!hasDemand || isClosed) return
             val current = ReadPass.notification(source)
             val previous = lastTrigger.exchange(current)

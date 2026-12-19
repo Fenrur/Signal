@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.impl.checkedDivisor
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -32,31 +33,19 @@ operator fun Signal<UByte>.times(other: UByte): Signal<UInt> = map { it * other 
 
 @JvmName("divUByte")
 operator fun Signal<UByte>.div(other: Signal<UByte>): Signal<UInt> =
-    combine(this, other) { a, b ->
-        if (b.toInt() == 0) throw ArithmeticException("Division by zero")
-        a / b
-    }
+    combine(this, other) { a, b -> a / checkedDivisor(b) }
 
 @JvmName("divUByteValue")
 operator fun Signal<UByte>.div(other: UByte): Signal<UInt> =
-    map {
-        if (other.toInt() == 0) throw ArithmeticException("Division by zero")
-        it / other
-    }
+    map { it / checkedDivisor(other) }
 
 @JvmName("remUByte")
 operator fun Signal<UByte>.rem(other: Signal<UByte>): Signal<UInt> =
-    combine(this, other) { a, b ->
-        if (b.toInt() == 0) throw ArithmeticException("Division by zero")
-        a % b
-    }
+    combine(this, other) { a, b -> a % checkedDivisor(b) }
 
 @JvmName("remUByteValue")
 operator fun Signal<UByte>.rem(other: UByte): Signal<UInt> =
-    map {
-        if (other.toInt() == 0) throw ArithmeticException("Division by zero")
-        it % other
-    }
+    map { it % checkedDivisor(other) }
 
 @JvmName("gtUByte")
 infix fun Signal<UByte>.gt(other: Signal<UByte>): Signal<Boolean> =

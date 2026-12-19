@@ -44,14 +44,20 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
             checkNotNull(previous).inputs.first { it.signal === source }.snapshot.result.getOrThrow() as V
     }
 
+    private enum class CacheState { COMPUTED, REJECTED_WRITE, VALIDATION_FAILURE, DEFERRED_SAMPLE }
+
     private class Cache<T>(
         val inputs: List<Input>?,
         val output: Snapshot<T>,
         val success: Success<T>?,
-        val rejectedWrite: Boolean = false,
-        val validationFailure: Boolean = false,
-        val deferredSample: Boolean = false
-    )
+        val state: CacheState = CacheState.COMPUTED
+    ) {
+        fun matches(current: List<Input>, notifying: Boolean): Boolean {
+            if (inputs == null || inputs.size != current.size) return false
+            if (state == CacheState.DEFERRED_SAMPLE && !notifying) return false
+            return current.indices.all { current[it].matches(inputs[it]) }
+        }
+    }
 
     private val cache = AtomicReference<Cache<R>?>(null)
     private val listeners = ListenerList<R>()
@@ -105,24 +111,18 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         // All effects for this invalidation share a failed connection attempt.
         // An explicit read or a new invalidation may try the connection again.
         fun pendingFailure(): Snapshot<R>? =
-            if (!invalidated && old?.validationFailure == true) old.output else null
+            if (!invalidated && old?.state == CacheState.VALIDATION_FAILURE) old.output else null
 
         fun fail(pass: ReadPass, error: Throwable): Snapshot<R> {
             pass.checkStable()
-            val failure = Snapshot<R>((old?.output?.version ?: 0L) + 1, Result.failure(error))
-            val next = Cache(null, failure, old?.success, validationFailure = true)
-            if (!cache.compareAndSet(old, next)) throw ReadPass.Retry()
-            SignalGraph.incrementGlobalVersion()
-            return failure
+            return tryStoreFailure(old, error, null) ?: throw ReadPass.Retry()
         }
 
         fun finish(pass: ReadPass, inputs: List<Input>): Snapshot<R> = evaluate(pass, old, inputs)
     }
 
     private fun evaluate(pass: ReadPass, old: Cache<R>?, inputs: List<Input>): Snapshot<R> {
-        if (old?.inputs != null && (!old.deferredSample || pass.notifying) &&
-            old.inputs.size == inputs.size && inputs.indices.all { inputs[it].matches(old.inputs[it]) }
-        ) return old.output
+        if (old != null && old.matches(inputs, pass.notifying)) return old.output
 
         pass.checkStable()
         val revision = (old?.output?.version ?: 0L) + 1
@@ -135,7 +135,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
             trigger = progress.trigger
             if (!progress.changed) {
                 val held = Snapshot(revision, old.output.result, trigger, stateful = true)
-                val deferred = Cache(inputs, held, old.success, deferredSample = true)
+                val deferred = Cache(inputs, held, old.success, CacheState.DEFERRED_SAMPLE)
                 if (!cache.compareAndSet(old, deferred)) throw ReadPass.Retry()
                 return held
             }
@@ -172,18 +172,14 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         }
         // An explicit read may have just retried a refused subscription.
         // Its new inner signal can be constant, with no future invalidation.
-        if (old?.validationFailure == true && hasDemand && result.isSuccess) {
+        if (old?.state == CacheState.VALIDATION_FAILURE && hasDemand && result.isSuccess) {
             batch { markDirty() }
         }
         return output
     }
 
-    private val listenerEffect = object : EffectNode {
-        private val pending = AtomicBoolean(false)
-        override fun markPending(): Boolean = pending.compareAndSet(false, true)
-
-        override fun execute() {
-            pending.store(false)
+    private val listenerEffect = object : CoalescedEffect() {
+        override fun run() {
             if (isClosed || listeners.isEmpty) return
             val snapshot = ReadPass.forDelivery(this@AbstractComputedSignal)
             if (snapshot == null) {
@@ -222,21 +218,26 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
 
     override fun markMaybeDirty() = markDirty()
 
+    // A validation pass must restart on a lost race. A rejected write can
+    // retry here after recapturing the inputs that pin the error.
+    private fun tryStoreFailure(old: Cache<R>?, error: Throwable, inputs: List<Input>?): Snapshot<R>? {
+        val failure = Snapshot<R>((old?.output?.version ?: 0L) + 1, Result.failure(error))
+        val state = if (inputs == null) CacheState.VALIDATION_FAILURE else CacheState.REJECTED_WRITE
+        if (!cache.compareAndSet(old, Cache(inputs, failure, old?.success, state))) return null
+        SignalGraph.incrementGlobalVersion()
+        return failure
+    }
+
     internal fun storeFailure(error: Throwable, rejectedWrite: Boolean = false): Snapshot<R> {
         while (true) {
             val old = cache.load()
-            val failure = Snapshot<R>((old?.output?.version ?: 0L) + 1, Result.failure(error))
             // The previous cache may predate a write in this very batch, or
             // the projection may never have been read. Pin the failure to the
             // actual inputs at rejection so only a later revision recovers it.
             val inputs = if (rejectedWrite) ReadPass.capture {
                 sources.map { Input(it, read(it)) }
             } else null
-            val next = Cache(inputs, failure, old?.success, rejectedWrite, validationFailure = !rejectedWrite)
-            if (cache.compareAndSet(old, next)) {
-                SignalGraph.incrementGlobalVersion()
-                return failure
-            }
+            tryStoreFailure(old, error, inputs)?.let { return it }
         }
     }
 
@@ -251,7 +252,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     internal fun recoverWrite() {
         while (true) {
             val old = cache.load() ?: return
-            if (!old.rejectedWrite) return
+            if (old.state != CacheState.REJECTED_WRITE) return
             if (cache.compareAndSet(old, Cache(null, old.output, old.success))) {
                 SignalGraph.incrementGlobalVersion()
                 batch { markDirty() }
@@ -284,15 +285,11 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     private fun connectionPlan(selection: List<Signal<*>>?): ConnectionPlan? {
         val old = connections.load()
         val wanted = if (isClosed || !hasDemand) emptyList() else selection ?: onDemand(old?.sources)
-        if (old == null && wanted.isEmpty()) return null
-        if (old != null && old.sources.size == wanted.size &&
-            wanted.indices.all { old.sources[it] === wanted[it] }
-        ) return null
         // Keep the selector attached while staging a new inner signal.
+        val installed = old?.sources.orEmpty()
         var keep = 0
-        if (old != null) {
-            while (keep < minOf(old.sources.size, wanted.size) && old.sources[keep] === wanted[keep]) keep++
-        }
+        while (keep < minOf(installed.size, wanted.size) && installed[keep] === wanted[keep]) keep++
+        if (keep == installed.size && keep == wanted.size) return null
         val existing = old?.remove.orEmpty()
         return ConnectionPlan(wanted.drop(keep)) { prepared ->
             val next = if (wanted.isEmpty()) null else Connections(wanted, existing.take(keep) + prepared)
@@ -416,7 +413,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                             removal.cancel()
                             removal.upstream?.let { if (SignalKey(it) !in active) callRecursive(it) }
                         } catch (error: Throwable) {
-                            if (failure == null) failure = error else if (error !== failure) failure.addSuppressed(error)
+                            failure = failure.withFailure(error)
                         }
                     }
                     failure?.let { throw it }

@@ -14,9 +14,7 @@ internal class Snapshot<out T>(
 /** Preserve the result actually seen by this listener while advancing its triggers. */
 internal fun <T> Snapshot<T>.observedAfter(previous: Snapshot<T>): Snapshot<T> {
     if (trigger == null || previous.trigger == null) return this
-    val progress = trigger.advance(previous.trigger, recheck = false)
-    if (progress.changed && progress.trigger === trigger) return this
-    return Snapshot(version, if (progress.changed) result else previous.result, progress.trigger, stateful)
+    return trigger.advance(previous.trigger, recheck = false).applyTo(previous, this)
 }
 
 // Equality is only a duplicate filter. If application code cannot establish

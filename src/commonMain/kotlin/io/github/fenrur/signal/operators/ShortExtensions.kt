@@ -5,6 +5,7 @@ package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.MutableSignal
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.impl.checkedDivisor
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 import kotlin.math.sign
@@ -33,31 +34,19 @@ operator fun Signal<Short>.times(other: Short): Signal<Int> = map { it * other }
 
 @JvmName("divShort")
 operator fun Signal<Short>.div(other: Signal<Short>): Signal<Int> =
-    combine(this, other) { a, b ->
-        if (b.toInt() == 0) throw ArithmeticException("Division by zero")
-        a / b
-    }
+    combine(this, other) { a, b -> a / checkedDivisor(b) }
 
 @JvmName("divShortValue")
 operator fun Signal<Short>.div(other: Short): Signal<Int> =
-    map {
-        if (other.toInt() == 0) throw ArithmeticException("Division by zero")
-        it / other
-    }
+    map { it / checkedDivisor(other) }
 
 @JvmName("remShort")
 operator fun Signal<Short>.rem(other: Signal<Short>): Signal<Int> =
-    combine(this, other) { a, b ->
-        if (b.toInt() == 0) throw ArithmeticException("Division by zero")
-        a % b
-    }
+    combine(this, other) { a, b -> a % checkedDivisor(b) }
 
 @JvmName("remShortValue")
 operator fun Signal<Short>.rem(other: Short): Signal<Int> =
-    map {
-        if (other.toInt() == 0) throw ArithmeticException("Division by zero")
-        it % other
-    }
+    map { it % checkedDivisor(other) }
 
 @JvmName("unaryPlusShort")
 operator fun Signal<Short>.unaryPlus(): Signal<Int> = map { +it }

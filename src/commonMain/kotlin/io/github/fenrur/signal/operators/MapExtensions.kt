@@ -74,10 +74,13 @@ fun <K, V> Signal<Map<K, V>>.entries(): Signal<Set<Map.Entry<K, V>>> = map { it.
 @JvmName("toListMap")
 fun <K, V> Signal<Map<K, V>>.toList(): Signal<List<Pair<K, V>>> = map { it.toList() }
 
+private fun <K, V> Map<K, V>.valueOrDefault(key: K, defaultValue: V): V =
+    if (key in this) getValue(key) else defaultValue
+
 /** Returns the default only for an absent key. A mapped null is preserved. */
 @JvmName("getOrDefaultMap")
 fun <K, V> Signal<Map<K, V>>.getOrDefault(key: K, defaultValue: V): Signal<V> =
-    map { entries -> if (key in entries) entries.getValue(key) else defaultValue }
+    map { entries -> entries.valueOrDefault(key, defaultValue) }
 
 /** Evaluates the default for an absent key or a null value. */
 @JvmName("getOrElseMap")
@@ -87,7 +90,7 @@ fun <K, V> Signal<Map<K, V>>.getOrElse(key: K, defaultValue: () -> V): Signal<V>
 /** Returns the default only for an absent key. A mapped null is preserved. */
 @JvmName("getOrDefaultMapSignal")
 fun <K, V> Signal<Map<K, V>>.getOrDefault(key: Signal<K>, defaultValue: V): Signal<V> =
-    combine(this, key) { entries, k -> if (k in entries) entries.getValue(k) else defaultValue }
+    combine(this, key) { entries, k -> entries.valueOrDefault(k, defaultValue) }
 
 /** Evaluates the default for an absent key or a null value. */
 @JvmName("getOrElseMapSignal")
@@ -162,9 +165,7 @@ operator fun <K, V> Signal<Map<K, V>>.minus(key: Signal<K>): Signal<Map<K, V>> =
 // Atomic edits preserve existing snapshots.
 
 @JvmName("setMap")
-operator fun <K, V> MutableSignal<Map<K, V>>.set(key: K, value: V) {
-    update { it + (key to value) }
-}
+operator fun <K, V> MutableSignal<Map<K, V>>.set(key: K, value: V) = put(key, value)
 
 @JvmName("putAllMap")
 fun <K, V> MutableSignal<Map<K, V>>.putAll(entries: Map<K, V>) {

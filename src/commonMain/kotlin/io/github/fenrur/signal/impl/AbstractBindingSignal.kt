@@ -173,8 +173,7 @@ abstract class AbstractBindingSignal<T, S : Signal<T>> internal constructor(
         var failure: Throwable? = null
         while (true) {
             val owned = node.detach { error ->
-                val first = failure
-                if (first == null) failure = error else if (error !== first) first.addSuppressed(error)
+                failure = failure.withFailure(error)
             }
             if (owned is AbstractBindingSignal<*, *> && owned.standardEdges) {
                 node = owned
