@@ -84,8 +84,12 @@ internal class ListenerList<T>(private val onDeferredFailure: () -> Unit = {}) {
         }
 
         private fun deliver(last: Snapshot<T>?, next: Snapshot<T>) {
-            if (revisionListener != null) revisionListener.onRevision(next)
-            else if (last == null || !last.result.sameResult(next.result)) listener(next.result)
+            // equals() is application code. It may cancel or close the view.
+            if (revisionListener != null) {
+                if (active.load()) revisionListener.onRevision(next)
+            } else if ((last == null || !last.result.sameResult(next.result)) && active.load()) {
+                listener(next.result)
+            }
         }
 
         fun offer(value: Snapshot<T>) {
@@ -106,9 +110,12 @@ internal class ListenerList<T>(private val onDeferredFailure: () -> Unit = {}) {
                         if (!active.load()) break
                         val last = delivered
                         if (last == null || next.version > last.version) {
-                            delivered = next
                             try {
-                                deliver(last, next)
+                                // The JVM bridge tracks its own first-request sample.
+                                val current = if (last == null || revisionListener != null) next
+                                    else next.observedAfter(last)
+                                delivered = current
+                                deliver(last, current)
                             } catch (_: Throwable) {
                                 // A deferred first callback cannot throw back through
                                 // subscribe(). Still detach it, even on reentrant writes.

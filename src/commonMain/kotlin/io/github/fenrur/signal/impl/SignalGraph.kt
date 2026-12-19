@@ -33,6 +33,8 @@ object SignalGraph {
     @JvmStatic
     private val isFlushing = AtomicBoolean(false)
 
+    internal fun deliveryDeferred(): Boolean = isInBatch() || isFlushing.load()
+
     /**
      * Executes a block within a batch context.
      *
@@ -92,7 +94,10 @@ object SignalGraph {
             val depth = batchDepth.load()
             check(depth > 0) { "endBatch called without a matching startBatch" }
             if (!batchDepth.compareAndSet(depth, depth - 1)) continue
-            if (depth == 1) flushEffects()
+            if (depth == 1) {
+                if (isFlushing.load()) graphContext.finishBatch()
+                flushEffects()
+            }
             return
         }
     }
@@ -113,6 +118,8 @@ object SignalGraph {
         if (!isInBatch()) flushEffects()
     }
 
+    internal fun enqueuePending(effect: EffectNode) = pendingEffects.offer(effect)
+
     private fun flushEffects() {
         // Recheck after releasing the consumer. A producer racing with an
         // empty poll may have seen isFlushing and left its work to us.
@@ -126,7 +133,7 @@ object SignalGraph {
                         break
                     }
                     try {
-                        effect.execute()
+                        graphContext.execute(effect)
                     } catch (error: Throwable) {
                         // Surface unexpected failures only after independent work has run.
                         if (failure == null) failure = error else failure.addSuppressed(error)

@@ -18,7 +18,7 @@ fun <T : Any> Signal<Optional<T>>.getOrNull(): Signal<T?> = map { it.orElse(null
 fun <T : Any> Signal<Optional<T>>.orElse(default: T): Signal<T> = map { it.orElse(default) }
 
 fun <T : Any> Signal<Optional<T>>.orElse(default: Signal<T>): Signal<T> =
-    combine(this, default) { optional, fallback -> optional.orElse(fallback) }
+    getOrNull().orDefault(default)
 
 fun <T : Any, R : Any> Signal<Optional<T>>.mapOptional(transform: (T) -> R): Signal<Optional<R>> =
     map { it.map(transform) }

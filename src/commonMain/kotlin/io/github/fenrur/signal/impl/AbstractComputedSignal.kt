@@ -49,7 +49,8 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         val output: Snapshot<T>,
         val success: Success<T>?,
         val rejectedWrite: Boolean = false,
-        val validationFailure: Boolean = false
+        val validationFailure: Boolean = false,
+        val deferredSample: Boolean = false
     )
 
     private val cache = AtomicReference<Cache<R>?>(null)
@@ -61,7 +62,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
 
     override val isClosed: Boolean get() = closed.load()
     override val version: Long get() = cache.load()?.output?.version ?: 0L
-    override val value: R get() = ReadPass.sample(this).result.getOrThrow()
+    override val value: R get() = Delegation.unwrap(ReadPass.sample(this))
     override fun validateAndGet(): Any? = ReadPass.sample(this).result.getOrThrow()
 
     protected fun initialize() {
@@ -77,6 +78,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     internal open val standardEdges: Boolean get() = false
     internal open val iterativeConnections: Boolean get() = standardEdges
     internal open fun onIdle() {}
+    internal open val retainsHistory: Boolean get() = false
 
     // A selector must be sampled before dynamic input resolution.
     internal open val selector: Signal<*>? get() = null
@@ -118,11 +120,26 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
     }
 
     private fun evaluate(pass: ReadPass, old: Cache<R>?, inputs: List<Input>): Snapshot<R> {
-        if (old?.inputs != null && old.inputs.size == inputs.size &&
-            inputs.indices.all { inputs[it].matches(old.inputs[it]) }
+        if (old?.inputs != null && (!old.deferredSample || pass.notifying) &&
+            old.inputs.size == inputs.size && inputs.indices.all { inputs[it].matches(old.inputs[it]) }
         ) return old.output
 
         pass.checkStable()
+        val revision = (old?.output?.version ?: 0L) + 1
+        var trigger = NotificationTrigger.of(this, inputs)
+        // Stateful operators are observers too. A speculative notification
+        // must not run user effects or add a silent sample to an accumulator.
+        // An explicit read can still request the latest secondary afterwards.
+        if (retainsHistory && pass.notifying && trigger != null && old?.output?.trigger != null) {
+            val progress = trigger.advance(old.output.trigger, recheck = false)
+            trigger = progress.trigger
+            if (!progress.changed) {
+                val held = Snapshot(revision, old.output.result, trigger, stateful = true)
+                val deferred = Cache(inputs, held, old.success, deferredSample = true)
+                if (!cache.compareAndSet(old, deferred)) throw ReadPass.Retry()
+                return held
+            }
+        }
         val result = try {
             Result.success(Calculation(inputs, old?.success).computeValue())
         } catch (retry: ReadPass.Retry) {
@@ -135,7 +152,8 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
         // identity maps. Update the read revision independently of equality.
         // ListenerList and afterPublish still filter equal results.
         val changed = old == null || !result.sameResult(old.output.result)
-        val output = Snapshot((old?.output?.version ?: 0L) + 1, result)
+        val stateful = retainsHistory || inputs.any { it.snapshot.stateful }
+        val output = Snapshot(revision, result, trigger, stateful)
         val success = if (result.isSuccess) Success(result.getOrThrow(), inputs) else old?.success
         val next = Cache(inputs, output, success)
         if (!cache.compareAndSet(old, next)) throw ReadPass.Retry()
@@ -151,6 +169,11 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                 batch { markDirty() }
                 return failure
             }
+        }
+        // An explicit read may have just retried a refused subscription.
+        // Its new inner signal can be constant, with no future invalidation.
+        if (old?.validationFailure == true && hasDemand && result.isSuccess) {
+            batch { markDirty() }
         }
         return output
     }
@@ -169,6 +192,30 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                 listeners.emit(snapshot)
             }
         }
+    }
+
+    private val captureStep = object : EffectNode {
+        override fun markPending() = true
+
+        override fun execute() {
+            if (isClosed || listeners.isEmpty) return
+            val step = ReadPass.forDelivery(this@AbstractComputedSignal)
+            if (step == null) {
+                SignalGraph.scheduleEffect(listenerEffect)
+                return
+            }
+            SignalGraph.scheduleEffect(object : EffectNode {
+                override fun markPending() = true
+                override fun execute() {
+                    if (!isClosed) listeners.emit(step)
+                }
+            })
+        }
+    }
+
+    private fun scheduleDelivery() {
+        if (cache.load()?.output?.stateful == true && graphContext.stage(captureStep)) return
+        SignalGraph.scheduleEffect(listenerEffect)
     }
 
     override fun markDirty() = propagate(this)
@@ -313,7 +360,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                 // The initial pull follows registration. It covers callbacks
                 // during subscribe(), but a deferred first callback is a change.
                 val registered = AtomicBoolean(false)
-                val cancel = source.subscribe {
+                val cancel = Delegation.subscribe(source, edge) {
                     if (registered.load() && isCurrent()) batch { markDirty() }
                 }
                 registered.store(true)
@@ -336,7 +383,7 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
                         if (target.current()) callRecursive(target.owner)
                     } else target.markMaybeDirty()
                 }
-                if (!node.listeners.isEmpty) SignalGraph.scheduleEffect(node.listenerEffect)
+                if (!node.listeners.isEmpty) node.scheduleDelivery()
             }
         }
     }
@@ -405,6 +452,10 @@ abstract class AbstractComputedSignal<R> : Signal<R>, ComputedSignalNode, CloseO
 
     override fun subscribe(listener: SubscribeListener<R>): UnSubscriber {
         if (isClosed) return {}
+        Delegation.targetOf(listener)?.let { target ->
+            addTarget(target)
+            return { removeTarget(target) }
+        }
         val cancel = try {
             listeners.subscribe(listener) { entry ->
                 reconcile()

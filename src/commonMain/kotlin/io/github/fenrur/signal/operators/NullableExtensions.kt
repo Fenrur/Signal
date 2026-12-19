@@ -4,6 +4,7 @@
 package io.github.fenrur.signal.operators
 
 import io.github.fenrur.signal.Signal
+import io.github.fenrur.signal.signalOf
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 
@@ -21,10 +22,10 @@ fun <T : Any> Signal<T?>.filterNotNull(): Signal<T> = mapNotNull { it }
 fun <T : Any> Signal<T?>.orDefault(default: T): Signal<T> = map { it ?: default }
 
 /**
- * Provides a default value from another signal for nullable signals.
+ * Reads and observes the fallback only while the main value is null.
  */
 fun <T : Any> Signal<T?>.orDefault(default: Signal<T>): Signal<T> =
-    combine(this, default) { value, def -> value ?: def }
+    flatMap { value -> if (value == null) default else signalOf(value) }
 
 /**
  * Uses value from fallback signal if this signal's value is null.

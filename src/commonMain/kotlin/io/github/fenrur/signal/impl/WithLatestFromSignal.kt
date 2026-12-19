@@ -30,7 +30,11 @@ class WithLatestFromSignal<A, B, R>(
             if (!hasDemand || isClosed) return
             val current = ReadPass.notification(source)
             val previous = lastTrigger.exchange(current)
-            if (previous == null || !previous.result.sameResult(current.result)) notifyDependents()
+            // A nested sampler can have distinct baselines per listener.
+            // Only a primary without sampling can be filtered globally.
+            if (previous == null || previous.trigger != null || current.trigger != null ||
+                !previous.result.sameResult(current.result)
+            ) notifyDependents()
         }
     }
 
@@ -48,7 +52,7 @@ class WithLatestFromSignal<A, B, R>(
     }
 
     override fun markDirty() {
-        if (hasDemand && !isClosed) SignalGraph.scheduleEffect(trigger)
+        if (hasDemand && !isClosed && !graphContext.stage(trigger)) SignalGraph.scheduleEffect(trigger)
     }
 
     private fun notifyDependents() = super.markDirty()

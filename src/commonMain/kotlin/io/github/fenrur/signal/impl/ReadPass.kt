@@ -6,7 +6,8 @@ import io.github.fenrur.signal.Signal
 internal class ReadPass {
     private val seen = mutableMapOf<SignalKey, Snapshot<*>?>()
     private var epoch = SignalGraph.globalVersion.load()
-    private var notifying = false
+    var notifying = false
+        private set
     private var idle: MutableList<FlattenSignal<*>>? = null
 
     // Cycle detection may need the value of a computed selector before the
@@ -17,43 +18,7 @@ internal class ReadPass {
         pending.add(signal)
     }
 
-    // Only cursors opened during a batch need a second check. Public
-    // delegates can suppress a whole round trip. A sampler can likewise
-    // suppress a return to the primary seen by an earlier observer.
-    private var observation: Observation? = null
-
-    private class Observation {
-        private val causes = mutableMapOf<SignalKey, List<AbstractComputedSignal.Input>>()
-        var needsCheck = false
-            private set
-
-        fun record(frame: Frame) {
-            val sampler = frame.signal is WithLatestFromSignal<*, *, *>
-            val triggers = if (sampler) frame.inputs.take(1) else frame.inputs
-            causes[frame.key] = triggers
-            if (sampler || triggers.any { it.signal !is SourceSignalNode && it.signal !is ComputedSignalNode }) {
-                needsCheck = true
-            }
-        }
-
-        // Follow only notification edges. A newly readable secondary, even
-        // behind a map, cannot trigger an outer withLatestFrom on its own.
-        fun changed(signal: Signal<*>, pass: ReadPass): Boolean {
-            val checked = mutableMapOf<SignalKey, Boolean>()
-            val walk = DeepRecursiveFunction<Signal<*>, Boolean> { node ->
-                val key = SignalKey(node)
-                checked[key]?.let { return@DeepRecursiveFunction it }
-                val inputs = causes[key] ?: return@DeepRecursiveFunction true
-                val changed = inputs.any { input ->
-                    callRecursive(input.signal) &&
-                        !pass.read(input.signal).result.sameResult(input.snapshot.result)
-                }
-                checked[key] = changed
-                changed
-            }
-            return walk(signal)
-        }
-    }
+    private var hasExternalInput = false
 
     private class Frame(val signal: AbstractComputedSignal<*>, val key: SignalKey) {
         val evaluation = signal.Evaluation()
@@ -110,7 +75,6 @@ internal class ReadPass {
                 else frame.inputs.add(AbstractComputedSignal.Input(input, snapshot))
             } else {
                 seen[frame.key] = frame.evaluation.finish(this, frame.inputs)
-                observation?.record(frame)
                 stack.removeLast()
             }
         }
@@ -134,7 +98,10 @@ internal class ReadPass {
                 if (revision != signal.version) throw Retry()
                 Snapshot(revision, result)
             }
-            else -> Snapshot(0, runCatching { signal.value })
+            else -> {
+                hasExternalInput = true
+                Delegation.read(signal)
+            }
         }
 
     // Only check the leaves we actually read. An unrelated write (for example
@@ -186,21 +153,19 @@ internal class ReadPass {
         // A primary round trip suppresses the shared notification. Only an
         // observer that actually sampled an intermediate primary needs a pull.
         fun <T> observe(signal: Signal<T>, active: () -> Boolean, offer: (Snapshot<T>) -> Unit): Snapshot<T> {
-            if (!SignalGraph.isInBatch()) return sample(signal)
-            val (initial, cursor) = capture {
-                val cursor = Observation()
-                observation = cursor
-                read(signal) to cursor
-            }
-            if (cursor.needsCheck) SignalGraph.scheduleEffect(object : EffectNode {
+            if (!SignalGraph.deliveryDeferred()) return sample(signal)
+            val (initial, external) = capture { read(signal) to hasExternalInput }
+            // Re-read the current route rather than the old leaves. The primary
+            // can switch bindings or recover without any old input changing.
+            if (external || initial.trigger != null) SignalGraph.scheduleEffect(object : EffectNode {
                 override fun markPending() = true
                 override fun execute() {
                     if (!active()) return
                     val snapshot = sampleNotification(signal) {
-                        if (cursor.changed(signal, this)) read(signal) else initial
+                        if (initial.trigger?.needsSample(this) == false) initial else read(signal)
                     }
                     if (SignalGraph.isInBatch()) SignalGraph.scheduleEffect(this)
-                    else if (snapshot !== initial) offer(snapshot)
+                    else if (snapshot !== initial && snapshot.triggeredSince(initial)) offer(snapshot)
                 }
             })
             return initial

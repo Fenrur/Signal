@@ -26,10 +26,12 @@ class FlattenSignal<T>(
     }
 
     internal override fun inputs(pass: ReadPass): List<Signal<*>> {
-        val candidate = pass.read(source).result.getOrNull()
+        // A failed selector has not chosen a replacement. Keep its last
+        // live edge until a successful selection can be staged.
+        val candidate = pass.read(source).result.getOrNull() ?: return sources
         val selectors = mutableListOf<Signal<*>>()
-        val cyclic = candidate != null && dependsOn(candidate, this, selectors, pass)
-        val inputs = if (cyclic) listOf(source) else listOfNotNull(source, candidate)
+        val cyclic = dependsOn(candidate, this, selectors, pass)
+        val inputs = if (cyclic) listOf(source) else listOf(source, candidate)
         // Never install the circular edge. A switch of any independent
         // selector on the rejected path can make it safe to reconnect.
         val selected = if (cyclic) inputs + selectors.filterNot { dependsOn(it, this, pass = pass) } else inputs

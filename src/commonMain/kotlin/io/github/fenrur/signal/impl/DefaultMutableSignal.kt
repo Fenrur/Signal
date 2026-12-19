@@ -58,6 +58,10 @@ class DefaultMutableSignal<T>(initial: T) : MutableSignal<T>, SourceSignalNode, 
 
     override fun subscribe(listener: SubscribeListener<T>): UnSubscriber {
         if (isClosed) return {}
+        Delegation.targetOf(listener)?.let { target ->
+            addTarget(target)
+            return { removeTarget(target) }
+        }
         val cancel = listeners.subscribe(listener) { if (isClosed) null else snapshot() }
         if (isClosed) cancel()
         return cancel

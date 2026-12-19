@@ -188,7 +188,7 @@ internal class PublisherSignal<T>(
             listeners.subscribe(listener) { if (isClosed) null else current }
         } catch (error: Throwable) {
             // The initial callback may have removed the last other listener.
-            disconnectIfIdle()
+            disposeAll(listOf(::disconnectIfIdle), error)
             throw error
         }
         if (isClosed) {

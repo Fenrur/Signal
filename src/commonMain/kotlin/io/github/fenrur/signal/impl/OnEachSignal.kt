@@ -7,6 +7,7 @@ internal class OnEachSignal<T>(
     private val source: Signal<T>,
     private val action: (T) -> Unit
 ) : AbstractComputedSignal<T>() {
+    internal override val retainsHistory: Boolean get() = true
     internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 

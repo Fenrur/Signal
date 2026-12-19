@@ -15,6 +15,7 @@ class ScanSignal<T, R> internal constructor(
     constructor(source: Signal<T>, initial: R, accumulator: (R, T) -> R) :
         this(source, first = { accumulator(initial, it) }, accumulator = accumulator)
 
+    internal override val retainsHistory: Boolean get() = true
     internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 

@@ -12,6 +12,7 @@ class MapNotNullSignal<S, R : Any>(
     private val transform: (S) -> R?
 ) : AbstractComputedSignal<R>() {
 
+    internal override val retainsHistory: Boolean get() = true
     internal override val standardEdges: Boolean get() = true
     override val sources: List<Signal<*>> = listOf(source)
 

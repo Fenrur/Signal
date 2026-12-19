@@ -149,12 +149,12 @@ private class SignalSubscription<T>(
     }
 
     private fun accept(snapshot: Snapshot<T>) {
-        val item = snapshot.result.getOrNull() ?: return terminate(snapshot.result.exceptionOrNull() ?: nullElement())
         val previous = synchronized(lock) {
             if (terminated) return
             received = true
-            if (firstRequest) return
-            if (sampling) {
+            val terminal = snapshot.result.getOrNull() == null
+            if (firstRequest && !terminal) return
+            if (sampling && !terminal) {
                 sampleInvalidated = true
                 return
             }
@@ -162,13 +162,19 @@ private class SignalSubscription<T>(
             val old = cursor
             // Version zero also represents unversioned third-party callbacks.
             if (old != null && snapshot.version > 0 && snapshot.version <= old.version) return@synchronized snapshot
-            cursor = snapshot
             old
         }
-        // Signal serializes each subscription. Keep application equals outside the lock.
-        if (previous !== snapshot && (previous == null || !previous.result.sameResult(snapshot.result))) {
+        // The first request may have sampled a different primary than subscribe().
+        // Keep application equality outside the lock and only advance a current cursor.
+        if (previous !== snapshot) {
+            val current = if (previous == null) snapshot else snapshot.observedAfter(previous)
+            val item = current.result.getOrNull() ?: return terminate(current.result.exceptionOrNull() ?: nullElement())
+            val changed = previous == null || !previous.result.sameResult(current.result)
             synchronized(lock) {
-                if (!terminated && demand > 0L) enqueue(item)
+                if (!terminated && cursor === previous) {
+                    cursor = current
+                    if (changed && demand > 0L) enqueue(item)
+                }
             }
         }
         drain()

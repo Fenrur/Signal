@@ -363,11 +363,11 @@ val sum = count.scan(0) { acc, value -> acc + value }
 val changes = count.pairwise() // Pair(oldValue, newValue)
 ```
 
-`flatten`, `flatMap` and `switchMap` keep the previous subscription until a new connection succeeds. A rejected switch reports a failure. The next read or invalidation retries the connection. When selectors form a cycle, the signal reports a failure and watches independent selectors for a change that breaks the cycle.
+`flatten`, `flatMap` and `switchMap` keep the previous subscription until a new connection succeeds. If a selector throws or a new connection fails, the previous subscription stays active while observers receive the failure. The next read or invalidation retries the connection. A successful retry also updates existing observers, even when the new source is constant. When selectors form a cycle, the signal reports a failure and watches independent selectors for a change that breaks the cycle.
 
-`bimap` preserves the original representation when `update` leaves the projection equal. For example, a rejected `updateIf` on the integer view of `"001"` keeps `"001"`. Assigning `view.value = 1` explicitly runs the reverse conversion. A failed conversion throws to the writer immediately and reaches subscribers through the normal batch queue. A successful write can recover the view even if the source stays equal.
+`bimap` preserves the original representation when `update` leaves the projection equal. For example, a rejected `updateIf` on the integer view of `"001"` keeps `"001"`. Assigning `view.value = 1` explicitly runs the reverse conversion. A failed conversion throws to the writer immediately and reaches subscribers through the normal batch queue. A successful write can recover the view even if the source stays equal. Each view reports failures from its own conversions. If a nested view rejects an update, the parent and sibling views stay usable. Exceptions thrown by the caller's update function propagate to the caller.
 
-`scan`, `runningReduce` and `pairwise` operate on observed state changes. For a sum seeded with zero and a source that changes from 1 to 2 to 3, an active subscriber sees 1, 3 and 6. With no observers or reads between writes, the next read returns 4. Subscribe before writing if each separate update must contribute. A batch or concurrent writes can coalesce updates.
+`scan`, `runningReduce` and `pairwise` operate on observed state changes. For a sum seeded with zero and a source that changes from 1 to 2 to 3, an active subscriber sees 1, 3 and 6. With no observers or reads between writes, the next read returns 4. An active accumulator records each separate write made from another listener, including through a projection. Delivery waits until the current callback returns. An explicit batch or concurrent writes can coalesce updates.
 
 ### Filtering
 
@@ -420,7 +420,7 @@ val sampled = a.withLatestFrom(b) { x, y -> x + y }
 
 `withLatestFrom` samples both values for explicit reads, projections and new subscribers. Only a change in the primary's observable result triggers notifications. A secondary update alone, an equal-valued rebind or a primary round trip from 1 to 2 and back to 1 in one batch leaves existing subscribers untouched. This also applies when the primary is another `withLatestFrom` and only its secondary changes. A subscription inside a batch sees the current sample immediately. When the primary finishes at a different value, the notification samples both final inputs.
 
-For example, with addition and inputs `1` and `10`, an existing subscriber sees `11`. During a batch the primary becomes `2`, a second subscriber sees `12`, the secondary becomes `20`, and the primary returns to `1`. Only the second subscriber receives `21` at batch end. This also applies through a projection and to a subscriber making its first Reactive Streams request.
+For example, with addition and inputs `1` and `10`, an existing subscriber sees `11`. During a batch the primary becomes `2`, a second subscriber sees `12`, the secondary becomes `20`, and the primary returns to `1`. Only the second subscriber receives `21` at batch end. This also applies through a projection, when the primary switches bindings and when a Reactive Streams subscriber makes its first request. For nested samplers, each observer tracks the primary it saw at each level. Subscribing a second observer cannot change what the first receives.
 
 ### Boolean
 
@@ -567,6 +567,8 @@ val hasName = name.isPresent()
 
 val debugged = name.log("Name changed") { if (it == null) "unset" else "present" }
 ```
+
+With a signal as fallback, `orDefault` and `orElse` read and observe it only while the primary is null or the Java `Optional` is empty. A present value releases the fallback subscription. An error in the unused branch cannot hide that value.
 
 Built-in `toString()` methods show only metadata. The plain `log(prefix)` overload prints the value immediately at construction and on changes. Use a formatter to omit sensitive data. Both overloads escape control characters and truncate long fields (128 characters for the prefix, 1,024 for the value, plus an ellipsis). Closing an `onEach`, `tap` or `log` signal stops new actions, including on later reads through another operator.
 

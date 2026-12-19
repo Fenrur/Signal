@@ -38,6 +38,12 @@ fun main() {
 - Strict indexed reads and edits, including `removeAt`, throw for invalid positions. Use `getOrNull` when a position can be missing. A map lookup returns a nullable signal. Use `containsKey` to distinguish a missing key from a stored null.
 - Use repeatable sequences for reactive queries. Limit infinite sequences with `take` before collecting. Apply `batch` to coalesce multiple writes.
 
+## Testing a new overload
+
+Keep the same view subscribed while updating each input. Check notifications before reading `.value`, then change the input back and check cancellation. The [shared test helper](src/commonTest/kotlin/io/github/fenrur/signal/operators/OperatorTransitions.kt) and [collection tests](src/commonTest/kotlin/io/github/fenrur/signal/operators/CollectionTransitionsTest.kt) demonstrate this pattern. For Java types, see the [JVM transition tests](src/jvmTest/kotlin/io/github/fenrur/signal/operators/RetainedJavaOperatorsTest.kt).
+
+Run `./gradlew jvmTest checkOperatorCatalogue` to include the [batch and subscription tests](src/commonTest/kotlin/io/github/fenrur/signal/audit) as well as the per-family tests below.
+
 ## Collections and sequences
 
 `List` and `Set` also support the queries on `Collection` and `Iterable`. For example, `cart.size()` uses the list overload, while `cart.groupBy { it.length }` is shared by iterables.

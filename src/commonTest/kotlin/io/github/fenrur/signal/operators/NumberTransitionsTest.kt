@@ -1,0 +1,251 @@
+package io.github.fenrur.signal.operators
+
+import io.github.fenrur.signal.*
+import kotlin.test.*
+import kotlin.math.*
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+
+class NumberTransitionsTest {
+    @Test fun reactiveByte() {
+        val v = OperatorTransitions(0.toByte(), 13.toByte())
+        val k = 3.toByte()
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2.toByte(), 7.toByte())", { x -> x.coerceIn(2.toByte(), 7.toByte()) }, { x -> x.coerceIn(2.toByte(), 7.toByte()) })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveShort() {
+        val v = OperatorTransitions(0.toShort(), 13.toShort())
+        val k = 3.toShort()
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2.toShort(), 7.toShort())", { x -> x.coerceIn(2.toShort(), 7.toShort()) }, { x -> x.coerceIn(2.toShort(), 7.toShort()) })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveInt() {
+        val v = OperatorTransitions(0, 13)
+        val k = 3
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2, 7)", { x -> x.coerceIn(2, 7) }, { x -> x.coerceIn(2, 7) })
+        v.check("coerceIn(2..7)", { x -> x.coerceIn(2..7) }, { x -> x.coerceIn(2..7) })
+        v.check("x and k", { x -> x and k }, { x -> x and k })
+        v.check("x or k", { x -> x or k }, { x -> x or k })
+        v.check("x xor k", { x -> x xor k }, { x -> x xor k })
+        v.check("inv()", { x -> x.inv() }, { x -> x.inv() })
+        v.check("x shl 2", { x -> x shl 2 }, { x -> x shl 2 })
+        v.check("x shr 2", { x -> x shr 2 }, { x -> x shr 2 })
+        v.check("x ushr 2", { x -> x ushr 2 }, { x -> x ushr 2 })
+        v.check("x ushr signalOf(2)", { x -> x ushr signalOf(2) }, { x -> x ushr 2 })
+        v.check("rotateLeft(3)", { x -> x.rotateLeft(3) }, { x -> x.rotateLeft(3) })
+        v.check("rotateRight(3)", { x -> x.rotateRight(3) }, { x -> x.rotateRight(3) })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveLong() {
+        val v = OperatorTransitions(0L, 13L)
+        val k = 3L
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2L, 7L)", { x -> x.coerceIn(2L, 7L) }, { x -> x.coerceIn(2L, 7L) })
+        v.check("coerceIn(2L..7L)", { x -> x.coerceIn(2L..7L) }, { x -> x.coerceIn(2L..7L) })
+        v.check("x and k", { x -> x and k }, { x -> x and k })
+        v.check("x or k", { x -> x or k }, { x -> x or k })
+        v.check("x xor k", { x -> x xor k }, { x -> x xor k })
+        v.check("inv()", { x -> x.inv() }, { x -> x.inv() })
+        v.check("x shl 2", { x -> x shl 2 }, { x -> x shl 2 })
+        v.check("x shr 2", { x -> x shr 2 }, { x -> x shr 2 })
+        v.check("x ushr 2", { x -> x ushr 2 }, { x -> x ushr 2 })
+        v.check("x ushr signalOf(2)", { x -> x ushr signalOf(2) }, { x -> x ushr 2 })
+        v.check("rotateLeft(3)", { x -> x.rotateLeft(3) }, { x -> x.rotateLeft(3) })
+        v.check("rotateRight(3)", { x -> x.rotateRight(3) }, { x -> x.rotateRight(3) })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveUByte() {
+        val v = OperatorTransitions(0u.toUByte(), 13u.toUByte())
+        val k = 3u.toUByte()
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2u.toUByte(), 7u.toUByte())", { x -> x.coerceIn(2u.toUByte(), 7u.toUByte()) }, { x -> x.coerceIn(2u.toUByte(), 7u.toUByte()) })
+        v.check("x and k", { x -> x and k }, { x -> x and k })
+        v.check("x or k", { x -> x or k }, { x -> x or k })
+        v.check("x xor k", { x -> x xor k }, { x -> x xor k })
+        v.check("inv()", { x -> x.inv() }, { x -> x.inv() })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveUShort() {
+        val v = OperatorTransitions(0u.toUShort(), 13u.toUShort())
+        val k = 3u.toUShort()
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2u.toUShort(), 7u.toUShort())", { x -> x.coerceIn(2u.toUShort(), 7u.toUShort()) }, { x -> x.coerceIn(2u.toUShort(), 7u.toUShort()) })
+        v.check("x and k", { x -> x and k }, { x -> x and k })
+        v.check("x or k", { x -> x or k }, { x -> x or k })
+        v.check("x xor k", { x -> x xor k }, { x -> x xor k })
+        v.check("inv()", { x -> x.inv() }, { x -> x.inv() })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveUInt() {
+        val v = OperatorTransitions(0u, 13u)
+        val k = 3u
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2u, 7u)", { x -> x.coerceIn(2u, 7u) }, { x -> x.coerceIn(2u, 7u) })
+        v.check("coerceIn(2u..7u)", { x -> x.coerceIn(2u..7u) }, { x -> x.coerceIn(2u..7u) })
+        v.check("x and k", { x -> x and k }, { x -> x and k })
+        v.check("x or k", { x -> x or k }, { x -> x or k })
+        v.check("x xor k", { x -> x xor k }, { x -> x xor k })
+        v.check("inv()", { x -> x.inv() }, { x -> x.inv() })
+        v.check("x shl 2", { x -> x shl 2 }, { x -> x shl 2 })
+        v.check("x shr 2", { x -> x shr 2 }, { x -> x shr 2 })
+        v.check("rotateLeft(3)", { x -> x.rotateLeft(3) }, { x -> x.rotateLeft(3) })
+        v.check("rotateRight(3)", { x -> x.rotateRight(3) }, { x -> x.rotateRight(3) })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveULong() {
+        val v = OperatorTransitions(0uL, 13uL)
+        val k = 3uL
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2uL, 7uL)", { x -> x.coerceIn(2uL, 7uL) }, { x -> x.coerceIn(2uL, 7uL) })
+        v.check("coerceIn(2uL..7uL)", { x -> x.coerceIn(2uL..7uL) }, { x -> x.coerceIn(2uL..7uL) })
+        v.check("x and k", { x -> x and k }, { x -> x and k })
+        v.check("x or k", { x -> x or k }, { x -> x or k })
+        v.check("x xor k", { x -> x xor k }, { x -> x xor k })
+        v.check("inv()", { x -> x.inv() }, { x -> x.inv() })
+        v.check("x shl 2", { x -> x shl 2 }, { x -> x shl 2 })
+        v.check("x shr 2", { x -> x shr 2 }, { x -> x shr 2 })
+        v.check("rotateLeft(3)", { x -> x.rotateLeft(3) }, { x -> x.rotateLeft(3) })
+        v.check("rotateRight(3)", { x -> x.rotateRight(3) }, { x -> x.rotateRight(3) })
+        v.check("countOneBits()", { x -> x.countOneBits() }, { x -> x.countOneBits() })
+        v.check("countLeadingZeroBits()", { x -> x.countLeadingZeroBits() }, { x -> x.countLeadingZeroBits() })
+        v.check("countTrailingZeroBits()", { x -> x.countTrailingZeroBits() }, { x -> x.countTrailingZeroBits() })
+    }
+
+    @Test fun reactiveDouble() {
+        val v = OperatorTransitions(0.0, 13.75)
+        val k = 3.0
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2.0, 7.0)", { x -> x.coerceIn(2.0, 7.0) }, { x -> x.coerceIn(2.0, 7.0) })
+        v.check("coerceIn(2.0..7.0)", { x -> x.coerceIn(2.0..7.0) }, { x -> x.coerceIn(2.0..7.0) })
+        v.check("abs()", { x -> x.abs() }, { x -> abs(x) })
+        v.check("ceil()", { x -> x.ceil() }, { x -> ceil(x) })
+        v.check("floor()", { x -> x.floor() }, { x -> floor(x) })
+        v.check("round()", { x -> x.round() }, { x -> round(x) })
+        v.check("truncate()", { x -> x.truncate() }, { x -> truncate(x) })
+        v.check("roundToInt()", { x -> x.roundToInt() }, { x -> x.roundToInt() })
+        v.check("roundToLong()", { x -> x.roundToLong() }, { x -> x.roundToLong() })
+        v.check("pow(2)", { x -> x.pow(2) }, { x -> x.pow(2) })
+        v.check("pow(k)", { x -> x.pow(k) }, { x -> x.pow(k) })
+    }
+
+    @Test fun reactiveFloat() {
+        val v = OperatorTransitions(0f, 13.75f)
+        val k = 3f
+        v.check("x % k", { x -> x % k }, { x -> x % k })
+        v.check("x gt signalOf(k)", { x -> x gt signalOf(k) }, { x -> x > k })
+        v.check("x lt k", { x -> x lt k }, { x -> x < k })
+        v.check("x gte k", { x -> x gte k }, { x -> x >= k })
+        v.check("x lte signalOf(k)", { x -> x lte signalOf(k) }, { x -> x <= k })
+        v.check("coerceAtLeast(k)", { x -> x.coerceAtLeast(k) }, { x -> x.coerceAtLeast(k) })
+        v.check("coerceAtMost(k)", { x -> x.coerceAtMost(k) }, { x -> x.coerceAtMost(k) })
+        v.check("coerceIn(2f, 7f)", { x -> x.coerceIn(2f, 7f) }, { x -> x.coerceIn(2f, 7f) })
+        v.check("coerceIn(2f..7f)", { x -> x.coerceIn(2f..7f) }, { x -> x.coerceIn(2f..7f) })
+        v.check("abs()", { x -> x.abs() }, { x -> abs(x) })
+        v.check("ceil()", { x -> x.ceil() }, { x -> ceil(x) })
+        v.check("floor()", { x -> x.floor() }, { x -> floor(x) })
+        v.check("round()", { x -> x.round() }, { x -> round(x) })
+        v.check("truncate()", { x -> x.truncate() }, { x -> truncate(x) })
+        v.check("roundToInt()", { x -> x.roundToInt() }, { x -> x.roundToInt() })
+        v.check("roundToLong()", { x -> x.roundToLong() }, { x -> x.roundToLong() })
+        v.check("pow(2)", { x -> x.pow(2) }, { x -> x.pow(2) })
+        v.check("pow(k)", { x -> x.pow(k) }, { x -> x.pow(k) })
+    }
+
+    @Test fun durationAndUnits() {
+        val v = OperatorTransitions(2.seconds, 3.days)
+        v.check("x + 1.seconds", { x -> x + 1.seconds }, { x -> x + 1.seconds })
+        v.check("x + signalOf(1.seconds)", { x -> x + signalOf(1.seconds) }, { x -> x + 1.seconds })
+        v.check("x - 1.seconds", { x -> x - 1.seconds }, { x -> x - 1.seconds })
+        v.check("x - signalOf(1.seconds)", { x -> x - signalOf(1.seconds) }, { x -> x - 1.seconds })
+        v.check("-x", { x -> -x }, { x -> -x })
+        v.check("x * 3", { x -> x * 3 }, { x -> x * 3 })
+        v.check("x / 2", { x -> x / 2 }, { x -> x / 2 })
+        v.check("x / 1.seconds", { x -> x / 1.seconds }, { x -> x / 1.seconds })
+        v.check("inWholeDays()", { x -> x.inWholeDays() }, { x -> x.inWholeDays })
+        v.check("inWholeHours()", { x -> x.inWholeHours() }, { x -> x.inWholeHours })
+        v.check("inWholeMinutes()", { x -> x.inWholeMinutes() }, { x -> x.inWholeMinutes })
+        v.check("inWholeSeconds()", { x -> x.inWholeSeconds() }, { x -> x.inWholeSeconds })
+        v.check("inWholeMilliseconds()", { x -> x.inWholeMilliseconds() }, { x -> x.inWholeMilliseconds })
+        v.check("inWholeMicroseconds()", { x -> x.inWholeMicroseconds() }, { x -> x.inWholeMicroseconds })
+        v.check("inWholeNanoseconds()", { x -> x.inWholeNanoseconds() }, { x -> x.inWholeNanoseconds })
+    }
+
+}
